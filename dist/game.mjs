@@ -15,58 +15,58 @@ const initialRunes = [
 const rewards = [
   { id: 'shatter', name: 'Разлом', type: 'physical', cost: 3, power: 26 },
   { id: 'nova', name: 'Сверхновая', type: 'magic', cost: 4, power: 30, opening: 8 },
-  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 25, pierce: 25 },
-  { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 15, pierce: 50 },
+  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 25, pierce: 15 },
+  { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 15, pierce: 35 },
   { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 20 },
-  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 65 },
-  { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 45 },
-  { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 50 },
+  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 40 },
+  { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 35 },
+  { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 35 },
   { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 52, guard: 1 },
   { id: 'aegis', name: 'Эгида', type: 'shield', cost: 3, power: 8 },
-  { id: 'mail', name: 'Кольчуга', type: 'guard', cost: 3, power: 3 },
+  { id: 'mail', name: 'Кольчуга', type: 'guard', cost: 3, power: 4 },
   { id: 'amulet', name: 'Охранный амулет', type: 'shield', cost: 1, power: 3 },
-  { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 16, pierce: 22 },
-  { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 10, opening: 14 },
+  { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 16, pierce: 30 },
+  { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 10, opening: 10 },
   { id: 'frost', name: 'Ледяное ядро', type: 'magic', cost: 3, power: 13, shield: 5 },
-  { id: 'sunstone', name: 'Солнечный камень', type: 'magic', cost: 2, power: 14, opening: 7 },
+  { id: 'sunstone', name: 'Солнечный камень', type: 'magic', cost: 2, power: 14, opening: 5 },
   { id: 'bark', name: 'Древесный щит', type: 'shield', cost: 2, power: 4, guard: 1 },
-  { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 56 },
+  { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 40 },
   { id: 'mirror', name: 'Зеркальный щит', type: 'shield', cost: 4, power: 7, stun: true },
-  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 8, opening: 16, pierce: 15 },
+  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 8, opening: 12, pierce: 15 },
 ];
 
 const recipes = [
   {
     parts: ['aegis', 'mail'],
-    rune: { id: 'bastion', name: 'Бастион', type: 'shield', cost: 5, power: 8, guard: 3 },
+    rune: { id: 'bastion', name: 'Бастион', type: 'shield', cost: 4, power: 10, guard: 4 },
   },
   {
     parts: ['heavy', 'rift'],
-    rune: { id: 'crusher', name: 'Крушитель', type: 'physical', cost: 5, power: 34, pierce: 55 },
+    rune: { id: 'crusher', name: 'Крушитель', type: 'physical', cost: 5, power: 34, pierce: 40 },
   },
   {
     parts: ['spark', 'arc'],
-    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 18, pierce: 25, stun: true },
+    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 16, pierce: 20, stun: true },
   },
   {
     parts: ['lance', 'needle'],
-    rune: { id: 'ambush', name: 'Засада', type: 'physical', cost: 2, power: 13, pierce: 30, opening: 11 },
+    rune: { id: 'ambush', name: 'Засада', type: 'physical', cost: 2, power: 12, pierce: 20, opening: 8 },
   },
   {
     parts: ['echo', 'amulet'],
-    rune: { id: 'echo-ward', name: 'Эхо-оберег', type: 'magic', cost: 2, power: 10, shield: 4 },
+    rune: { id: 'echo-ward', name: 'Эхо-оберег', type: 'magic', cost: 2, power: 9, shield: 3 },
   },
   {
     parts: ['shatter', 'mail'],
-    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 4, power: 18, pierce: 15, guard: 4 },
+    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 4, power: 22, pierce: 15, guard: 3 },
   },
   {
     parts: ['veil', 'ash'],
-    rune: { id: 'void-seal', name: 'Клеймо пустоты', type: 'magic', cost: 3, power: 16, pierce: 45, opening: 9 },
+    rune: { id: 'void-seal', name: 'Клеймо пустоты', type: 'magic', cost: 3, power: 16, pierce: 35, opening: 8 },
   },
   {
     parts: ['sabre', 'needle'],
-    rune: { id: 'shellbreaker', name: 'Панциререз', type: 'physical', cost: 3, power: 21, pierce: 65, opening: 5 },
+    rune: { id: 'shellbreaker', name: 'Панциререз', type: 'physical', cost: 3, power: 21, pierce: 45, opening: 5 },
   },
   {
     parts: ['frost', 'bark'],
@@ -74,11 +74,11 @@ const recipes = [
   },
   {
     parts: ['sunstone', 'prism'],
-    rune: { id: 'eclipse', name: 'Затмение', type: 'magic', cost: 4, power: 19, pierce: 60, opening: 14 },
+    rune: { id: 'eclipse', name: 'Затмение', type: 'magic', cost: 4, power: 19, pierce: 45, opening: 12 },
   },
   {
     parts: ['glass-dagger', 'scythe'],
-    rune: { id: 'glass-scythe', name: 'Осколочная коса', type: 'physical', cost: 4, power: 22, pierce: 25, opening: 17 },
+    rune: { id: 'glass-scythe', name: 'Осколочная коса', type: 'physical', cost: 4, power: 22, pierce: 15, opening: 14 },
   },
 ];
 

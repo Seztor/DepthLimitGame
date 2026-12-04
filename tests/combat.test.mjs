@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
-import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyTutorial } from './balance-helpers.mjs';
+import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyItemBalance, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
 const runes = [
@@ -138,6 +138,10 @@ test('the percentage counts whole legal rune allocations, including losing alloc
 
 test('random sectors retain the configured win rate on varied and low-health builds', () => {
   assert.equal(verifyEncounterGeneration(), 225);
+});
+
+test('one-charge piercing does not outdamage the heavy strike or enable a golem one-shot', () => {
+  assert.ok(verifyItemBalance());
 });
 
 test('piercing below zero increases only its own damage source', () => {

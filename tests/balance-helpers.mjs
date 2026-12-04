@@ -68,6 +68,22 @@ export function verifyEncounterGeneration() {
   `);
 }
 
+export function verifyItemBalance() {
+  return runGame(String.raw`
+    reset(0);
+    const needle = rewards.find(item => item.id === 'needle');
+    const rift = rewards.find(item => item.id === 'rift');
+    const sabre = rewards.find(item => item.id === 'sabre');
+    const heavy = initialRunes.find(item => item.id === 'heavy');
+    const golem = creatures.find(enemy => enemy.name === 'Каменный голем');
+    const stats = hero();
+    assert.ok(previewFight(stats, golem, [needle]).firstDamage <= previewFight(stats, golem, [heavy]).firstDamage);
+    assert.ok(previewFight(stats, golem, [needle, rift]).firstDamage < golem.hp);
+    assert.ok(Math.abs(runeDamage(rift, golem) - runeDamage(sabre, golem)) < 100);
+    true;
+  `);
+}
+
 export function verifyCampInventory() {
   return runGame(String.raw`
     reset(12345);
@@ -405,8 +421,8 @@ export function verifyIconsAndHelp() {
     assert.ok(rules.includes(sprite('armor-penetration')));
     assert.ok(rules.includes(sprite('bastion')));
     const armor = resistanceStat({ armor: 35 }, 'physical', [rewards.find(item => item.id === 'rift'), rewards.find(item => item.id === 'needle')]);
-    assert.ok(armor.includes('Вместе пробивают 82,5%'));
-    assert.ok(armor.includes('35% → −47,5%'));
+    assert.ok(armor.includes('Вместе пробивают 61%'));
+    assert.ok(armor.includes('35% → −26%'));
     assert.ok(heroPanel().includes('data-action="open-backpack"'));
     for (const enemy of creatures) assert.ok(enemyStats(enemy).includes(sprite('counter')));
     for (const item of [...runePool, ...recipes.map(recipe => recipe.rune)]) {
