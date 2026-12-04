@@ -4,35 +4,35 @@ const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.20;
 
 const initialRunes = [
-  { id: 'heavy', name: 'Тяжёлый удар', type: 'physical', cost: 4, power: 30 },
+  { id: 'heavy', name: 'Тяжёлый удар', type: 'physical', cost: 4, power: 27 },
   { id: 'spark', name: 'Искра', type: 'magic', cost: 3, power: 18 },
   { id: 'seal', name: 'Каменная печать', type: 'shield', cost: 2, power: 6 },
-  { id: 'lance', name: 'Выпад', type: 'physical', cost: 1, power: 13 },
+  { id: 'lance', name: 'Выпад', type: 'physical', cost: 1, power: 11 },
   { id: 'stance', name: 'Стальной наруч', type: 'guard', cost: 2, power: 2 },
   { id: 'echo', name: 'Эхо', type: 'magic', cost: 1, power: 8 },
 ];
 
 const rewards = [
-  { id: 'shatter', name: 'Разлом', type: 'physical', cost: 3, power: 26 },
+  { id: 'shatter', name: 'Разлом', type: 'physical', cost: 3, power: 23 },
   { id: 'nova', name: 'Сверхновая', type: 'magic', cost: 4, power: 30, opening: 8 },
-  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 25, pierce: 15 },
-  { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 15, pierce: 35 },
-  { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 20 },
-  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 30 },
-  { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 35 },
-  { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 35 },
-  { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 52, guard: 1 },
+  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 22, pierce: 10 },
+  { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 13, pierce: 25 },
+  { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 15 },
+  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 8, pierce: 20 },
+  { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 25 },
+  { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 25 },
+  { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 47, guard: 1 },
   { id: 'aegis', name: 'Эгида', type: 'shield', cost: 3, power: 8 },
   { id: 'mail', name: 'Кольчуга', type: 'guard', cost: 3, power: 4 },
   { id: 'amulet', name: 'Охранный амулет', type: 'shield', cost: 1, power: 3 },
-  { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 16, pierce: 30 },
-  { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 10, opening: 10 },
+  { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 14, pierce: 20 },
+  { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 9, opening: 10 },
   { id: 'frost', name: 'Ледяное ядро', type: 'magic', cost: 3, power: 13, shield: 5 },
   { id: 'sunstone', name: 'Солнечный камень', type: 'magic', cost: 2, power: 14, opening: 5 },
   { id: 'bark', name: 'Древесный щит', type: 'shield', cost: 2, power: 4, guard: 1 },
-  { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 40 },
+  { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 30 },
   { id: 'mirror', name: 'Зеркальный щит', type: 'shield', cost: 4, power: 7, stun: true },
-  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 8, opening: 12, pierce: 15 },
+  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 8, opening: 12, pierce: 10 },
 ];
 
 const recipes = [
@@ -42,15 +42,15 @@ const recipes = [
   },
   {
     parts: ['heavy', 'rift'],
-    rune: { id: 'crusher', name: 'Крушитель', type: 'physical', cost: 5, power: 34, pierce: 40 },
+    rune: { id: 'crusher', name: 'Крушитель', type: 'physical', cost: 5, power: 31, pierce: 30 },
   },
   {
     parts: ['spark', 'arc'],
-    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 16, pierce: 20, stun: true },
+    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 16, pierce: 15, stun: true },
   },
   {
     parts: ['lance', 'needle'],
-    rune: { id: 'ambush', name: 'Засада', type: 'physical', cost: 2, power: 12, pierce: 20, opening: 8 },
+    rune: { id: 'ambush', name: 'Засада', type: 'physical', cost: 2, power: 11, pierce: 15, opening: 8 },
   },
   {
     parts: ['echo', 'amulet'],
@@ -58,15 +58,15 @@ const recipes = [
   },
   {
     parts: ['shatter', 'mail'],
-    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 4, power: 22, pierce: 15, guard: 3 },
+    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 4, power: 20, pierce: 10, guard: 3 },
   },
   {
     parts: ['veil', 'ash'],
-    rune: { id: 'void-seal', name: 'Клеймо пустоты', type: 'magic', cost: 3, power: 16, pierce: 35, opening: 8 },
+    rune: { id: 'void-seal', name: 'Клеймо пустоты', type: 'magic', cost: 3, power: 16, pierce: 25, opening: 8 },
   },
   {
     parts: ['sabre', 'needle'],
-    rune: { id: 'shellbreaker', name: 'Панциререз', type: 'physical', cost: 3, power: 21, pierce: 45, opening: 5 },
+    rune: { id: 'shellbreaker', name: 'Панциререз', type: 'physical', cost: 3, power: 19, pierce: 30, opening: 5 },
   },
   {
     parts: ['frost', 'bark'],
@@ -74,11 +74,11 @@ const recipes = [
   },
   {
     parts: ['sunstone', 'prism'],
-    rune: { id: 'eclipse', name: 'Затмение', type: 'magic', cost: 4, power: 19, pierce: 45, opening: 12 },
+    rune: { id: 'eclipse', name: 'Затмение', type: 'magic', cost: 4, power: 19, pierce: 30, opening: 12 },
   },
   {
     parts: ['glass-dagger', 'scythe'],
-    rune: { id: 'glass-scythe', name: 'Осколочная коса', type: 'physical', cost: 4, power: 22, pierce: 15, opening: 14 },
+    rune: { id: 'glass-scythe', name: 'Осколочная коса', type: 'physical', cost: 4, power: 20, pierce: 10, opening: 14 },
   },
 ];
 
@@ -208,8 +208,8 @@ const tutorialSteps = [
 
 const attributes = [
   { id: 'strength', name: 'Сила', icon: 'strength', bonuses: [['health', 'Макс. HP +6'], ['healing', 'Лечение +2'], ['guard', 'Снижение урона +1 за два очка']] },
-  { id: 'agility', name: 'Ловкость', icon: 'agility', bonuses: [['physical-damage', 'Физический урон +3'], ['armor-penetration', 'Пробитие брони +3', 'Стакается с предметами по закону убывающей полезности, максимум 27']] },
-  { id: 'intellect', name: 'Интеллект', icon: 'intellect', bonuses: [['magic-damage', 'Магический урон +3'], ['magic-penetration', 'Магическое пробитие +2', 'Стакается с предметами по закону убывающей полезности, максимум 20']] },
+  { id: 'agility', name: 'Ловкость', icon: 'agility', bonuses: [['physical-damage', 'Физический урон +3'], ['armor-penetration', 'Пробитие брони +2', 'Стакается с предметами по закону убывающей полезности, максимум 15']] },
+  { id: 'intellect', name: 'Интеллект', icon: 'intellect', bonuses: [['magic-damage', 'Магический урон +3'], ['magic-penetration', 'Магическое пробитие +2', 'Стакается с предметами по закону убывающей полезности, максимум 15']] },
 ];
 
 const app = document.querySelector('#app');
@@ -440,10 +440,10 @@ function hero() {
     maxHp: 28 + strength * 6,
     recovery: 10 + strength * 2,
     guard: Math.floor(strength / 2),
-    physical: 8 + agility * 3,
-    pierce: Math.min(27, agility * 3),
-    magic: 6 + (state.stats.intellect - 1) * 3,
-    magicPierce: Math.min(20, (state.stats.intellect - 1) * 2),
+    physical: 7 + agility * 3,
+    pierce: Math.min(15, agility * 2),
+    magic: 7 + (state.stats.intellect - 1) * 3,
+    magicPierce: Math.min(15, (state.stats.intellect - 1) * 2),
   };
 }
 
@@ -1201,9 +1201,9 @@ function rulesContent() {
     <section>
       <h3 class="stat-label">${sprite('armor-penetration')}Пробитие</h3>
       <p>Базовое и предметное пробитие складываются с убывающей полезностью. Итог применяется ко всему урону соответствующего типа.</p>
-      <div class="effect-row">${chip('armor', 'Броня 30%')}<span aria-hidden="true">−</span>${chip('armor-penetration', 'Пробитие 50%')}<span aria-hidden="true">→</span><strong class="good">−20%</strong></div>
-      <p>При −20% этот источник наносит на 20% больше своего обычного урона.</p>
-      <div class="rules-flow"><strong>20% + 50% → 60%</strong><span>Второй источник пробивает половину оставшегося сопротивления. Броня и сопротивление магии считаются отдельно.</span></div>
+      <div class="effect-row">${chip('armor', 'Броня 30%')}<span aria-hidden="true">−</span>${chip('armor-penetration', 'Пробитие 20%')}<span aria-hidden="true">→</span><strong>10%</strong></div>
+      <p>Пробитие снижает сопротивление цели и усиливает соответствующий тип урона.</p>
+      <div class="rules-flow"><strong>15% + 30% → 40,5%</strong><span>Базовое и предметное пробитие складываются с убывающей полезностью. Броня и сопротивление магии считаются отдельно.</span></div>
     </section>
     <section>
       <h3 class="stat-label">${sprite('shield')}Защита</h3>

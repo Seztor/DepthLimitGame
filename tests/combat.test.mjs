@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
-import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyItemBalance, verifyTutorial } from './balance-helpers.mjs';
+import { verifyBastionProgression, verifyCampInventory, verifyDamageStatBalance, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyItemBalance, verifyResistanceStacking, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
 const runes = [
@@ -146,6 +146,14 @@ test('random sectors retain the configured win rate on varied and low-health bui
 
 test('one-charge piercing does not outdamage the heavy strike or enable a golem one-shot', () => {
   assert.ok(verifyItemBalance());
+});
+
+test('agility and intellect scale their damage and penetration symmetrically', () => {
+  assert.ok(verifyDamageStatBalance());
+});
+
+test('stacked armor and magic resistance reduction does not bypass high resistances', () => {
+  assert.ok(verifyResistanceStacking());
 });
 
 test('piercing below zero increases only its own damage source', () => {

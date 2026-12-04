@@ -84,6 +84,43 @@ export function verifyItemBalance() {
   `);
 }
 
+export function verifyDamageStatBalance() {
+  return runGame(String.raw`
+    reset(0);
+    assert.equal(hero().physical, hero().magic);
+    assert.equal(hero().pierce, hero().magicPierce);
+    state.stats.agility = 6;
+    state.stats.intellect = 6;
+    assert.equal(hero().physical, hero().magic);
+    assert.equal(hero().pierce, hero().magicPierce);
+    state.stats.agility = 20;
+    state.stats.intellect = 20;
+    assert.equal(hero().pierce, hero().magicPierce);
+    true;
+  `);
+}
+
+export function verifyResistanceStacking() {
+  return runGame(String.raw`
+    reset(0);
+    state.stats.agility = 20;
+    state.stats.intellect = 20;
+    const physical = combinedPiercing(hero().pierce, [
+      recipes.find(recipe => recipe.rune.id === 'crusher').rune,
+      recipes.find(recipe => recipe.rune.id === 'shellbreaker').rune,
+    ], 'physical');
+    const magical = combinedPiercing(hero().magicPierce, [
+      rewards.find(rune => rune.id === 'prism'),
+      recipes.find(recipe => recipe.rune.id === 'eclipse').rune,
+    ], 'magic');
+    assert.equal(physical, 58.35);
+    assert.equal(magical, 58.35);
+    assert.equal(effectiveResistance(75, physical), 16.65);
+    assert.equal(effectiveResistance(75, magical), 16.65);
+    true;
+  `);
+}
+
 export function verifyCampInventory() {
   return runGame(String.raw`
     reset(12345);
@@ -421,16 +458,16 @@ export function verifyIconsAndHelp() {
     assert.ok(rules.includes(sprite('armor-penetration')));
     assert.ok(rules.includes(sprite('bastion')));
     const armor = resistanceStat({ armor: 35 }, 'physical', [rewards.find(item => item.id === 'rift'), rewards.find(item => item.id === 'needle')]);
-    assert.ok(armor.includes('Вместе пробивают 54,5%'));
-    assert.ok(armor.includes('35% → −19,5%'));
+    assert.ok(armor.includes('Вместе пробивают 40%'));
+    assert.ok(armor.includes('35% → −5%'));
     const ward = resistanceStat(
       { ward: 10 },
       'magic',
       [rewards.find(item => item.id === 'prism'), rewards.find(item => item.id === 'ash')],
-      { magicPierce: 20 },
+      { magicPierce: 15 },
     );
-    assert.ok(ward.includes('Вместе пробивают 68,8%'));
-    assert.ok(ward.includes('10% → −58,8%'));
+    assert.ok(ward.includes('Вместе пробивают 55,38%'));
+    assert.ok(ward.includes('10% → −45,38%'));
     assert.ok(heroPanel().includes('data-action="open-backpack"'));
     for (const enemy of creatures) assert.ok(enemyStats(enemy).includes(sprite('counter')));
     for (const item of [...runePool, ...recipes.map(recipe => recipe.rune)]) {
