@@ -6,22 +6,24 @@
   <meta name="theme-color" content="#101011">
   <meta name="description" content="Пошаговая стратегия про предметы, общий заряд и поиск лучшего пути через подземелье.">
   <title>Предел глубины</title>
+  <link rel="preload" as="image" href="./title-cover.jpg" fetchpriority="high">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./game.mjs"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="shell masthead-inner">
-      <a class="brand" href="./" aria-label="Предел глубины, главная">
+      <a id="home-link" class="brand" href="./" aria-label="Предел глубины, главная">
         <span class="brand-mark" aria-hidden="true">✷</span>
         <span>Предел глубины</span>
       </a>
       <div class="top-actions">
-        <button id="tutorial-open" class="button subtle" type="button" aria-controls="app" aria-pressed="false">Обучение</button>
-        <button id="glossary-open" class="button subtle" type="button" aria-haspopup="dialog">Глоссарий</button>
-        <button id="forge-open" class="button subtle" type="button">Рецепты</button>
-        <button id="help-open" class="button subtle" type="button">Правила</button>
-        <button id="new-run" class="button outline" type="button">Новый поход</button>
+        <button id="tutorial-open" class="button subtle" type="button" aria-controls="app" aria-pressed="false" data-run-control hidden>Обучение</button>
+        <button id="glossary-open" class="button subtle" type="button" aria-haspopup="dialog" data-reference="glossary" data-run-control hidden>Глоссарий</button>
+        <button id="forge-open" class="button subtle" type="button" aria-haspopup="dialog" data-reference="forge" data-run-control hidden>Рецепты</button>
+        <button id="help-open" class="button subtle" type="button" aria-haspopup="dialog" data-reference="rules" data-run-control hidden>Правила</button>
+        <button id="sound-toggle" class="button subtle" type="button" aria-label="Музыка и звуки боя" aria-pressed="true">♪ Звук вкл.</button>
+        <button id="new-run" class="button outline" type="button" data-run-control hidden>Новый поход</button>
       </div>
     </div>
   </header>
