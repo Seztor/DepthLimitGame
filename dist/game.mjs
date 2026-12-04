@@ -1,4 +1,5 @@
 import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
+import { initAudio, playBattleSound, setBattleMix } from './audio.mjs';
 
 const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.20;
@@ -214,6 +215,7 @@ const attributes = [
 
 const app = document.querySelector('#app');
 const tutorialTab = document.querySelector('#tutorial-open');
+const runControls = document.querySelectorAll('[data-run-control]');
 const glossary = document.querySelector('#glossary');
 const help = document.querySelector('#help');
 const enemyInfo = document.querySelector('#enemy-info');
@@ -252,9 +254,11 @@ const effectNames = {
 };
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 2 });
 let state;
+let frontScreen = 'title';
 let planCache;
 let searchCache;
 let replayTimer;
+let replayPlaying = false;
 let campPointer;
 let dropHighlight;
 let suppressCampClick = false;
@@ -375,7 +379,6 @@ function newRunState(seed) {
 
 function reset(seed = seedNumber()) {
   state = newRunState(seed);
-  render();
 }
 
 function startRun() {
@@ -387,15 +390,18 @@ function startRun() {
 function startTutorial() {
   if (state.tutorialReturn) return;
   state = {
-    ...newRunState(state.seed), tutorialReturn: state, enemies: [tutorialEnemy], runes: tutorialItems,
+    ...newRunState(state.seed), tutorialReturn: state, tutorialReturnScreen: frontScreen,
+    enemies: [tutorialEnemy], runes: tutorialItems,
     maxEnergy: 5, energy: 5,
   };
+  frontScreen = null;
   prepareRoom();
   setTutorialStep('route');
 }
 
 function leaveTutorial() {
   if (!state.tutorialReturn) return;
+  frontScreen = state.tutorialReturnScreen;
   state = state.tutorialReturn;
   planCache = null;
   searchCache = null;
@@ -480,13 +486,14 @@ function meter(value, max, theme) {
 
 function heroPanel() {
   const { maxHp, physical, magic, guard, pierce, magicPierce, recovery } = hero();
+  const health = replayPlaying ? state.last.replay.startHeroHp : state.health;
   return `<aside class="panel hero-panel" aria-label="Герой">
     <div class="panel-pad">
       <div class="hero-emblem" aria-hidden="true">${sprite('hero')}</div>
       <h2>Искатель</h2>
       <div class="resource hero-health">
-        <div><span class="stat-label">${sprite('health')}Здоровье</span><strong>${state.health} <small>/ ${maxHp}</small></strong></div>
-        ${meter(state.health, maxHp, 'health-meter')}
+        <div><span class="stat-label">${sprite('health')}Здоровье</span><strong>${health} <small>/ ${maxHp}</small></strong></div>
+        ${meter(health, maxHp, 'health-meter')}
       </div>
       <div class="resource hero-charge">
         <div><span class="stat-label">${sprite('charge')}${state.tutorialReturn ? 'Заряд на бой' : 'Заряд секции'}</span><strong>${state.energy} <small>/ ${state.maxEnergy}</small></strong></div>
@@ -514,7 +521,7 @@ function heroPanel() {
 
 function routeBar() {
   return `<ol class="route" aria-label="Маршрут секции">${state.enemies.map((enemy, index) => {
-    const done = index < state.room || (index === state.room && state.last?.won);
+    const done = index < state.room || (index === state.room && !replayPlaying && state.last?.won);
     const current = index === state.room && state.screen !== 'reward';
     const stage = done ? 'done' : current ? 'current' : 'queued';
     return `<li class="${stage}" ${current ? 'aria-current="step"' : ''}><button type="button" class="route-button" data-action="inspect" data-value="${index}" aria-haspopup="dialog">
@@ -714,6 +721,43 @@ function runePanel(enemy, fight) {
   </section>`;
 }
 
+function titleScreen() {
+  const hasProgress = state.screen !== 'draft' || state.draftSelection.size > 0;
+  return `<section class="title-screen" aria-labelledby="game-title">
+    <img class="title-cover" src="./title-cover.jpg" width="1672" height="941" alt="Искатель с фонарём, Каменный голем и Пепельный призрак" fetchpriority="high">
+    <div class="title-copy">
+      <div class="title-ornament" aria-hidden="true">✷</div>
+      <h1 id="game-title" tabindex="-1">Предел <span>глубины</span></h1>
+      <p>Собери снаряжение и спустись в подземелье, где каждый ход на счету</p>
+      <div class="title-actions">
+        <button class="button primary" type="button" data-action="open-run">${hasProgress ? 'Продолжить поход' : 'Начать поход'}<span aria-hidden="true">↓</span></button>
+        <button class="button outline" type="button" data-action="open-knowledge">Кладовая знаний<span aria-hidden="true">↗</span></button>
+      </div>
+    </div>
+  </section>`;
+}
+
+function knowledgeScreen() {
+  const entries = [
+    { icon: 'hero', title: 'Обучение', description: 'Пробный бой с Каменным големом и знакомство с лагерем.', control: 'data-action="start-tutorial"' },
+    { icon: 'forge', title: 'Кузница', description: 'Рецепты и компоненты для сборки снаряжения.', control: 'data-reference="forge" aria-haspopup="dialog"' },
+    { icon: 'prism', title: 'Глоссарий', description: 'Предметы, монстры и их особые эффекты.', control: 'data-reference="glossary" aria-haspopup="dialog"' },
+    { icon: 'hourglass', title: 'Правила', description: 'Как устроены бой, заряд, награды и расчёт урона.', control: 'data-reference="rules" aria-haspopup="dialog"' },
+  ];
+  return `<section class="knowledge-screen" aria-labelledby="knowledge-title">
+    <button class="button subtle knowledge-back" type="button" data-action="open-title"><span aria-hidden="true">←</span> На главный экран</button>
+    <div class="knowledge-heading">
+      <div class="title-ornament" aria-hidden="true">✷</div>
+      <h1 id="knowledge-title" tabindex="-1">Кладовая знаний</h1>
+    </div>
+    <div class="knowledge-grid">${entries.map(({ icon, title, description, control }) => `<button class="knowledge-card" type="button" ${control}>
+      ${sprite(icon, 'knowledge-art')}
+      <span class="knowledge-card-copy"><strong>${title}</strong><span>${description}</span></span>
+      <span class="knowledge-arrow" aria-hidden="true">→</span>
+    </button>`).join('')}</div>
+  </section>`;
+}
+
 function draftPanel() {
   const equipped = state.draftChoices.filter(item => state.draftSelection.has(item.id));
   const slots = Array.from({ length: MAX_RUNES }, (_, index) => {
@@ -804,59 +848,126 @@ function sidebar(fight) {
 }
 
 function frameContent(frame) {
+  if (!frame) return '<small>Начало боя</small>';
+  const flags = frame.flags.filter(effect => effect !== 'block').map(effect => {
+    const blocked = effect === 'plating' ? frame.plating : effect === 'barrier' ? frame.barrier : 0;
+    return chip(effect, effectNames[effect] + (blocked ? ' · ' + blocked : ''));
+  });
+  if (frame.absorbed) flags.push(chip('block', 'Поглощено ' + frame.absorbed));
   const amount = frame.kind === 'renewal' ? '+' + frame.amount + ' HP'
     : frame.kind === 'stun' ? 'Контратака отменена' : '−' + frame.amount + ' HP';
-  const flags = frame.flags.map(effect => chip(effect, effectNames[effect])).join('');
-  return `${sprite(frame.kind, 'frame-art')}<div><small class="metric-row"><span>${effectNames[frame.kind]}</span><span>Ход ${frame.turn}</span></small><strong>${amount}</strong></div>
-    ${flags ? `<div class="effect-row frame-flags">${flags}</div>` : ''}`;
+  const incoming = frame.kind === 'counter' ? ' · Сила ' + frame.incoming : '';
+  return `<small>Ход ${frame.turn} · ${effectNames[frame.kind]}${incoming}</small><strong>${amount}</strong>
+    <div class="effect-row frame-flags">${flags.join('')}</div>`;
 }
 
-function battleReplay(replay, enemy, maxHeroHp) {
-  const latest = replay.frames.at(-1);
-  const tags = new Set(replay.frames.flatMap(frame =>
-    frame.kind === 'strike' || frame.kind === 'counter' ? frame.flags : [frame.kind]));
-  return `<div class="battle-replay" data-replay data-impact="${latest.kind}">
-    <div class="replay-fighter replay-hero">
-      <div class="replay-portrait">${sprite('hero')}</div>
-      <strong>Искатель</strong><small data-replay-hero>${latest.heroHp} / ${maxHeroHp} HP</small>
-      <div class="meter health-meter" aria-hidden="true"><span data-meter-hero style="width:${100 * latest.heroHp / maxHeroHp}%"></span></div>
-    </div>
-    <div class="replay-impact" data-replay-impact>${frameContent(latest)}</div>
-    <div class="replay-fighter replay-foe">
-      <div class="replay-portrait enemy-visual creature-art ${enemy.art}"><span class="replay-enemy-art" aria-hidden="true"></span></div>
-      <strong>${enemy.name}</strong><small data-replay-enemy>${latest.enemyHp} / ${replay.startEnemyHp} HP</small>
-      <div class="meter enemy-meter" aria-hidden="true"><span data-meter-enemy style="width:${100 * latest.enemyHp / replay.startEnemyHp}%"></span></div>
-    </div>
-    ${tags.size ? `<div class="effect-row battle-tags" aria-label="Сработавшие эффекты">${[...tags].map(effect => chip(effect, effectNames[effect])).join('')}</div>` : ''}
+function replayItems(runes, frame, shieldSpent) {
+  return runes.map(rune => {
+    const effects = frame?.items.filter(item => item.id === rune.id) ?? [];
+    const notes = effects.map(item => {
+      if (item.blocked) return (item.effect === 'shield' ? 'Щит' : 'Защита') + ' · поглощено ' + item.blocked;
+      if (item.effect === 'stun') return 'Оглушение';
+      const type = item.effect === 'magic' ? 'Магия' : 'Физический удар';
+      return item.opening ? type + ' · первый удар усилен' : type;
+    });
+    const spent = shieldSpent && rune.type === 'shield' && !rune.guard && !effects.length;
+    const note = notes.join(' · ') || (spent ? 'Щит израсходован' : '');
+    return `<div class="arena-item ${effects.length ? 'active' : spent ? 'spent' : ''}">${sprite(rune.id)}
+      <span><strong>${rune.name}</strong><small>${note}</small></span></div>`;
+  }).join('');
+}
+
+function battleReplay(replay, enemy, maxHp) {
+  const frame = replayPlaying ? null : replay.frames.at(-1);
+  const hp = frame?.heroHp ?? replay.startHeroHp;
+  const enemyHp = frame?.enemyHp ?? replay.startEnemyHp;
+  const runes = selection();
+  const fighter = (side, name, art, value, max) => `<div class="replay-fighter replay-${side}" data-down="${value <= 0}">
+    <div class="arena-avatar"><div class="replay-portrait">${art}</div><span class="arena-hit-art" aria-hidden="true"></span>
+    <span class="arena-float" aria-hidden="true"></span></div>
+    <strong>${name}</strong><small data-replay-${side}>${value} / ${max} HP</small>
+    <div class="meter ${side === 'hero' ? 'health-meter' : 'enemy-meter'}" aria-hidden="true"><span data-meter-${side} style="width:${100 * value / max}%"></span></div>
   </div>`;
+  return `<div class="battle-replay" data-replay>
+    <div class="arena-stage">
+      ${fighter('hero', 'Искатель', sprite('hero'), hp, maxHp)}
+      <span class="arena-lane" aria-hidden="true"><i></i></span>
+      ${fighter('enemy', enemy.name, `<span class="replay-enemy-art creature-art ${enemy.art}"></span>`, enemyHp, replay.startEnemyHp)}
+    </div>
+    <div class="replay-impact" data-replay-impact role="status" aria-atomic="true">${frameContent(frame)}</div>
+    ${runes.length ? `<div class="arena-items" aria-label="Предметы на бой">${replayItems(runes, frame, !replayPlaying && replay.frames.some(step => step.shieldSpent))}</div>` : ''}
+  </div>`;
+}
+
+function finishReplay(withSound = false) {
+  const moveFocus = document.activeElement?.dataset.action === 'skip-replay';
+  if (withSound) playBattleSound(state.last.won ? 'victory' : 'loss');
+  render();
+  if (moveFocus) app.querySelector('.outcome .button.primary')?.focus({ preventScroll: true });
 }
 
 function playReplay() {
   const arena = app.querySelector('[data-replay]');
-  if (!arena) return;
-  if (replayTimer) clearTimeout(replayTimer);
   const { replay } = state.last;
   const { maxHp } = hero();
-  const allFrames = replay.frames;
-  const frames = allFrames.length > 10 ? [...allFrames.slice(0, 7), ...allFrames.slice(-3)] : allFrames;
-  const update = (heroHp, enemyHp) => {
-    arena.querySelector('[data-replay-hero]').textContent = heroHp + ' / ' + maxHp + ' HP';
-    arena.querySelector('[data-replay-enemy]').textContent = enemyHp + ' / ' + replay.startEnemyHp + ' HP';
-    arena.querySelector('[data-meter-hero]').style.width = 100 * heroHp / maxHp + '%';
-    arena.querySelector('[data-meter-enemy]').style.width = 100 * enemyHp / replay.startEnemyHp + '%';
-  };
-  update(replay.startHeroHp, replay.startEnemyHp);
-  arena.dataset.impact = 'ready';
-  arena.querySelector('[data-replay-impact]').innerHTML = '<small>Начало боя</small>';
-  function showFrame(index) {
-    if (!arena.isConnected) return;
-    const frame = frames[index];
-    update(frame.heroHp, frame.enemyHp);
+  const runes = selection();
+  const items = arena.querySelector('.arena-items');
+  let shieldSpent = false;
+  function setFrame(index) {
+    const frame = replay.frames[index];
+    const target = frame.kind === 'counter' ? 'hero' : 'enemy';
+    const magic = frame.items.some(item => item.effect === 'magic');
+    const physical = frame.items.some(item => item.effect === 'physical');
+    const cue = frame.kind === 'strike' ? (magic && physical ? 'mixed' : magic ? 'magic' : 'blade')
+      : frame.absorbed ? 'block' : frame.kind;
+    arena.dataset.beat = 'windup';
     arena.dataset.impact = frame.kind;
-    arena.querySelector('[data-replay-impact]').innerHTML = frameContent(frame);
-    replayTimer = index + 1 < frames.length ? setTimeout(() => showFrame(index + 1), 305) : undefined;
+    arena.dataset.cue = cue;
+    arena.querySelectorAll('.arena-float').forEach(label => { label.textContent = ''; });
+    if (items) items.innerHTML = replayItems(runes, frame, shieldSpent);
+    arena.querySelector('[data-replay-impact]').innerHTML = `<small>Ход ${frame.turn}</small><strong>${effectNames[frame.kind]}</strong>`;
+    replayTimer = setTimeout(() => {
+      arena.dataset.beat = 'hit';
+      shieldSpent ||= frame.shieldSpent;
+      for (const [side, hp, max] of [['hero', frame.heroHp, maxHp], ['enemy', frame.enemyHp, replay.startEnemyHp]]) {
+        arena.querySelector('[data-replay-' + side + ']').textContent = hp + ' / ' + max + ' HP';
+        arena.querySelector('[data-meter-' + side + ']').style.width = 100 * hp / max + '%';
+        arena.querySelector('.replay-' + side).dataset.down = String(hp === 0);
+      }
+      const healthPanel = app.querySelector('.hero-health');
+      healthPanel.querySelector('strong').innerHTML = frame.heroHp + ' <small>/ ' + maxHp + '</small>';
+      healthPanel.querySelector('.meter span').style.width = 100 * frame.heroHp / maxHp + '%';
+      arena.querySelector('[data-replay-impact]').innerHTML = frameContent(frame);
+      const number = frame.kind === 'stun' ? 'Оглушение' : (frame.kind === 'renewal' ? '+' : '−') + frame.amount;
+      arena.querySelector('.replay-' + target + ' .arena-float').textContent = number;
+      playBattleSound(cue === 'mixed' ? 'magic' : cue);
+      replayTimer = setTimeout(() => {
+        if (index + 1 === replay.frames.length) finishReplay(true);
+        else setFrame(index + 1);
+      }, 930);
+    }, 270);
   }
-  replayTimer = setTimeout(() => showFrame(0), 110);
+  replayTimer = setTimeout(() => setFrame(0), 430);
+}
+
+function replayLog(replay) {
+  const runes = selection();
+  return `<details class="outcome-comparison"><summary>Ход боя</summary><ol class="replay-log">
+    ${replay.frames.map(frame => {
+      const result = frame.kind === 'stun' ? 'Контратака отменена'
+        : (frame.kind === 'renewal' ? '+' : '−') + frame.amount + ' HP';
+      const sources = frame.items.map(item => {
+        const rune = runes.find(rune => rune.id === item.id);
+        return chip(rune.id, rune.name + (item.blocked ? ' · поглощено ' + item.blocked : ''));
+      });
+      for (const flag of frame.flags) {
+        if (flag === 'block') continue;
+        const blocked = flag === 'plating' ? frame.plating : flag === 'barrier' ? frame.barrier : 0;
+        sources.push(chip(flag, effectNames[flag] + (blocked ? ' · ' + blocked : '')));
+      }
+      if (frame.baseGuard) sources.push(chip('guard', 'Защита героя · ' + frame.baseGuard));
+      return `<li><small>Ход ${frame.turn}</small> ${effectNames[frame.kind]} · ${result} ${sources.join(' ')}</li>`;
+    }).join('')}</ol></details>`;
 }
 
 function resultPanel() {
@@ -864,10 +975,16 @@ function resultPanel() {
   const finalBattle = state.room === state.enemies.length - 1;
   const tutorial = state.tutorialReturn;
   const trainingMessage = 'Можно повторить пробный бой с другим набором или посмотреть награды и лагерь на следующих шагах.';
+  if (replayPlaying) return `<section class="panel panel-pad outcome">
+    <div class="section-heading"><h2>Бой</h2></div>
+    ${battleReplay(replay, currentEnemy(), hero().maxHp)}
+    <div class="outcome-actions"><button class="button outline" data-action="skip-replay">Пропустить</button></div>
+  </section>`;
   return `<section class="panel panel-pad outcome ${won ? 'outcome-win' : 'outcome-loss'}">
     <div class="section-heading"><h2>${won ? 'Победа' : tutorial ? 'Голем победил' : 'Поход окончен'}</h2></div>
     ${battleReplay(replay, currentEnemy(), hero().maxHp)}
     <div class="effect-row battle-numbers">${won ? chip('strike', `Удары ${rounds}`) : ''}${chip('health', `Потери ${loss} HP`)}${chip('charge', `Заряд ${cost}`)}</div>
+    ${replayLog(replay)}
     ${tutorial ? `<p class="muted tutorial-result-note">${trainingMessage}</p>`
       : `<details class="outcome-comparison"><summary>Разбор решений</summary><span>Мин. потери при расходе ${cost} заряда — ${bestLoss} HP. План Беллмана давал до ${wins} побед.</span></details>`}
     <div class="outcome-actions">${tutorial
@@ -1031,7 +1148,7 @@ function tutorialGuide() {
     <div class="tutorial-controls">
       <button class="button subtle" data-action="leave-tutorial">Выйти из обучения</button>
       <button class="button outline" data-action="tutorial-back" ${previous?.phase === step.phase ? '' : 'disabled'}>Назад</button>
-      ${step.wait ? '' : `<button class="button primary" data-action="tutorial-next" ${step.requiresSelection && !state.selected.size ? 'disabled' : ''}>${step.nextLabel ?? 'Далее'}</button>`}
+      ${step.wait ? '' : `<button class="button primary" data-action="tutorial-next" ${replayPlaying || (step.requiresSelection && !state.selected.size) ? 'disabled' : ''}>${step.nextLabel ?? 'Далее'}</button>`}
     </div>
   </section>`;
 }
@@ -1052,12 +1169,26 @@ function focusTutorialStep() {
   (control ?? guide.querySelector('h2')).focus({ preventScroll: true });
 }
 
-function render(focus) {
+function focusScreenHeading() {
+  window.scrollTo(0, 0);
+  app.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+function render(focus, animateBattle = false) {
+  replayPlaying = animateBattle;
+  setBattleMix(animateBattle);
   if (replayTimer) {
     clearTimeout(replayTimer);
     replayTimer = undefined;
   }
   tutorialTab.setAttribute('aria-pressed', String(Boolean(state.tutorialReturn)));
+  document.body.classList.toggle('front-view', Boolean(frontScreen));
+  document.body.classList.toggle('title-view', frontScreen === 'title');
+  for (const control of runControls) control.hidden = Boolean(frontScreen);
+  if (frontScreen) {
+    app.innerHTML = frontScreen === 'title' ? titleScreen() : knowledgeScreen();
+    return;
+  }
   if (state.screen === 'draft') {
     app.innerHTML = draftPanel();
     if (focus?.dataset.value) {
@@ -1071,7 +1202,7 @@ function render(focus) {
   const tutorial = state.tutorialReturn;
   const title = tutorial
     ? `<div class="title-row"><h1 tabindex="-1">${state.screen === 'reward' ? 'Пробный лагерь' : 'Пробный бой'}</h1></div>`
-    : `<div class="title-row"><div><p title="100% соответствует обычным параметрам монстров на этой глубине">Угроза ${state.threat}%</p><h1 tabindex="-1">Секция ${state.sector}</h1></div><p class="total-cleared"><span aria-hidden="true">✦</span> Побед за поход <strong>${state.cleared}</strong></p></div>`;
+    : `<div class="title-row"><div><p title="100% соответствует обычным параметрам монстров на этой глубине">Угроза ${state.threat}%</p><h1 tabindex="-1">Секция ${state.sector}</h1></div><p class="total-cleared"><span aria-hidden="true">✦</span> Побед за поход <strong>${state.cleared - Number(replayPlaying && state.last.won)}</strong></p></div>`;
   app.innerHTML = `${title}
     ${tutorial ? tutorialGuide() : ''}
     ${state.screen === 'reward' ? '' : tutorial ? `<div class="tutorial-route">${routeBar()}</div>` : routeBar()}
@@ -1189,7 +1320,7 @@ function rulesContent() {
   return `<div class="rules-grid">
     <section>
       <h3 class="stat-label">${recipeLocationIcon('equipped')}Старт и секции</h3>
-      <p>Вкладка «Обучение» открывает пробный бой и знакомит с интерфейсом. Для похода выбери <strong>6 из 10 предметов</strong>.</p>
+      <p>«Обучение» в «Кладовой знаний» открывает пробный бой и знакомит с интерфейсом. Для похода выбери <strong>6 из 10 предметов</strong>.</p>
       <p>В каждой секции тебя ждут три случайных врага.</p>
       <div class="rules-flow"><strong>20%</strong><span>→</span><strong>4%</strong><span>Минимум победных раскладок снижается с глубиной.</span></div>
     </section>
@@ -1233,6 +1364,10 @@ function rulesContent() {
 }
 
 const actions = {
+  'open-title'() { frontScreen = 'title'; },
+  'open-knowledge'() { frontScreen = 'knowledge'; },
+  'open-run'() { frontScreen = null; },
+  'start-tutorial': startTutorial,
   'leave-tutorial': leaveTutorial,
   'tutorial-next': tutorialNext,
   'tutorial-back': tutorialBack,
@@ -1337,8 +1472,14 @@ app.addEventListener('click', event => {
   if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
   if (suppressCampClick && target.matches('[data-camp-zone]')) return;
   const action = target.dataset.action;
+  if (action === 'skip-replay') {
+    finishReplay();
+    return;
+  }
   if (action === 'replay') {
+    render(target, true);
     playReplay();
+    app.querySelector('[data-action="skip-replay"]').focus({ preventScroll: true });
     return;
   }
   if (action === 'open-backpack') {
@@ -1346,18 +1487,20 @@ app.addEventListener('click', event => {
     return;
   }
   const planScroll = app.querySelector('.plans')?.scrollTop;
+  const previousFrontScreen = frontScreen;
   const tutorialIndex = state.tutorialIndex;
   actions[action](target.dataset.value);
   if (action === 'inspect') return;
-  render(target);
-  if (action === 'fight' && !matchMedia('(prefers-reduced-motion: reduce)').matches) playReplay();
+  const animateBattle = action === 'fight' && state.screen === 'result';
+  render(target, animateBattle);
+  if (animateBattle) playReplay();
   if (action === 'plan-option') app.querySelector('.plans').scrollTop = planScroll;
   if (state.tutorialReturn && state.tutorialIndex !== tutorialIndex) {
     focusTutorialStep();
     return;
   }
-  if (tutorialIndex !== undefined && !state.tutorialReturn) {
-    app.querySelector('h1')?.focus();
+  if (frontScreen !== previousFrontScreen || (tutorialIndex !== undefined && !state.tutorialReturn)) {
+    focusScreenHeading();
     return;
   }
   if (state.screen === 'reward' && ['advance', 'stat-pick', 'reward-pick', 'reward-back'].includes(action)) {
@@ -1371,7 +1514,7 @@ app.addEventListener('click', event => {
     return;
   }
   if (['fight', 'advance', 'retry', 'apply-local', 'apply-plan'].includes(action)) {
-    app.querySelector('[data-action="fight"], .outcome .button.primary')?.focus({ preventScroll: true });
+    app.querySelector('[data-action="fight"], [data-action="skip-replay"], .outcome .button.primary')?.focus({ preventScroll: true });
   }
 });
 
@@ -1478,16 +1621,27 @@ tutorialTab.addEventListener('click', () => {
   else startTutorial();
   render();
   if (state.tutorialReturn) focusTutorialStep();
-  else app.querySelector('h1')?.focus();
+  else focusScreenHeading();
 });
-document.querySelector('#help-open').addEventListener('click', () => {
-  document.querySelector('#rules-content').innerHTML = rulesContent();
-  help.showModal();
-});
-document.querySelector('#glossary-open').addEventListener('click', () => {
-  renderGlossary();
-  glossary.scrollTop = 0;
-  glossary.showModal();
+const referenceActions = {
+  rules() {
+    document.querySelector('#rules-content').innerHTML = rulesContent();
+    help.showModal();
+  },
+  glossary() {
+    renderGlossary();
+    glossary.scrollTop = 0;
+    glossary.showModal();
+  },
+  forge() {
+    document.querySelector('#forge-legend').innerHTML = recipesLegend();
+    document.querySelector('#forge-recipes').innerHTML = recipeCards(visibleGear());
+    forgeBook.showModal();
+  },
+};
+document.addEventListener('click', event => {
+  const reference = event.target.closest('button[data-reference]')?.dataset.reference;
+  if (reference) referenceActions[reference]();
 });
 document.querySelector('#glossary-search').addEventListener('input', () => {
   glossary.scrollTop = 0;
@@ -1503,10 +1657,19 @@ document.querySelector('#glossary-tabs').addEventListener('keydown', event => {
   const items = event.key === 'Home' || (event.key !== 'End' && glossarySection === 'monsters');
   selectGlossarySection(items ? 'items' : 'monsters', true);
 });
-document.querySelector('#forge-open').addEventListener('click', () => {
-  document.querySelector('#forge-legend').innerHTML = recipesLegend();
-  document.querySelector('#forge-recipes').innerHTML = recipeCards(visibleGear());
-  forgeBook.showModal();
+document.querySelector('#home-link').addEventListener('click', event => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  leaveTutorial();
+  frontScreen = 'title';
+  render();
+  focusScreenHeading();
 });
-document.querySelector('#new-run').addEventListener('click', () => reset());
+initAudio(document.querySelector('#sound-toggle'));
+document.querySelector('#new-run').addEventListener('click', () => {
+  reset();
+  render();
+  focusScreenHeading();
+});
 reset();
+render();

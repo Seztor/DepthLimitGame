@@ -243,3 +243,42 @@ test('battle replay records real HP changes and stops on a lethal hit', () => {
   assert.deepEqual(replay.frames.slice(0, 3).map(frame => frame.kind), ['strike', 'renewal', 'stun']);
   assert.ok(replay.frames.some(frame => frame.kind === 'counter' && frame.flags.includes('block')));
 });
+
+test('replay attributes only actual blocked damage and consumes shields after the first uncancelled counter', () => {
+  const base = { physical: 1, magic: 0, guard: 0 };
+  const foe = { hp: 5, attack: 7, armor: 0, ward: 0 };
+  const seal = { id: 'seal', type: 'shield', power: 6, cost: 2 };
+  const fight = (enemy, items, fighter = base) => traceFight(fighter, enemy, items, 50).frames;
+  const counters = fight(foe, [seal]).filter(frame => frame.kind === 'counter');
+  assert.deepEqual(counters[0].items, [{ id: 'seal', effect: 'shield', blocked: 6 }]);
+  assert.equal(counters[0].amount, 1);
+  assert.equal(counters[1].absorbed, 0);
+  assert.deepEqual(counters[1].items, []);
+
+  const weak = fight({ ...foe, attack: 3 }, [seal]).find(frame => frame.kind === 'counter');
+  assert.equal(weak.amount, 0);
+  assert.equal(weak.items[0].blocked, 3);
+
+  const mirror = { ...seal, id: 'mirror', stun: true };
+  const bracer = { id: 'bracer', type: 'guard', power: 2, cost: 2 };
+  const events = fight(foe, [mirror, bracer], { ...base, guard: 1 });
+  assert.equal(events.find(frame => frame.kind === 'stun').items[0].id, 'mirror');
+  const hit = events.find(frame => frame.kind === 'counter');
+  assert.equal(hit.baseGuard, 1);
+  assert.equal(hit.shieldSpent, true);
+  assert.deepEqual(hit.items, [
+    { id: 'bracer', effect: 'guard', blocked: 2 },
+    { id: 'mirror', effect: 'shield', blocked: 4 },
+  ]);
+  assert.equal(hit.absorbed, 7);
+});
+
+test('replay keeps both attacking items on the same hit and marks the opening bonus only once', () => {
+  const blade = { id: 'blade', type: 'physical', power: 3, opening: 2, cost: 1 };
+  const spark = { id: 'spark', type: 'magic', power: 3, cost: 1 };
+  const replay = traceFight(hero, { hp: 90, attack: 1, armor: 10, ward: 5 }, [blade, spark], 30);
+  const hits = replay.frames.filter(frame => frame.kind === 'strike');
+  assert.deepEqual(hits[0].items.map(item => item.effect), ['physical', 'magic']);
+  assert.equal(hits[0].items[0].opening, true);
+  assert.equal(hits[1].items[0].opening, false);
+});

@@ -84,6 +84,7 @@ function combatImpact(hero, enemy, effects, recordTurn, physicalPierce = hero.pi
     const rageBonus = (counter - 1) * (enemy.ramp ?? 0);
     const incoming = retaliates ? enemy.attack + evenBonus + firstBonus + rageBonus : 0;
     const skipped = retaliates && counter === 1 && stunned;
+    const shieldAvailable = shield;
     const hit = skipped ? 0 : Math.max(0, incoming - guard - shield);
     if (retaliates && !skipped) shield = 0;
     loss += hit;
@@ -92,7 +93,7 @@ function combatImpact(hero, enemy, effects, recordTurn, physicalPierce = hero.pi
       const blocked = turn === 1 ? firstBarrier : Math.min(barrier, damage);
       if (turn > 1) barrier -= blocked;
       recordTurn({
-        turn, attack: turn === 1 ? firstDamage : damage - blocked, counter: retaliates ? hit : null, incoming, skipped,
+        turn, attack: turn === 1 ? firstDamage : damage - blocked, counter: retaliates ? hit : null, incoming, skipped, shieldAvailable,
         plating: turn === 1 ? openingDamage - afterPlating : 0, barrier: blocked,
         recovery: turn === 1 ? left - afterOpening : 0, evenBonus, firstBonus, rageBonus,
       });
@@ -127,7 +128,9 @@ export function traceFight(hero, enemy, runes, health) {
   const piercing = Boolean(hero.pierce || runes.some(rune => rune.type === 'physical' && rune.pierce));
   const magicPiercing = Boolean(hero.magicPierce || runes.some(rune => rune.type === 'magic' && rune.pierce));
   const opening = runes.some(rune => rune.opening);
-  const addFrame = (kind, amount, turn, flags = []) => frames.push({ kind, amount, turn, flags, heroHp, enemyHp });
+  const attackers = runes.filter(rune => rune.type === 'physical' || rune.type === 'magic');
+  const addFrame = (kind, amount, turn, flags = [], details = {}) =>
+    frames.push({ kind, amount, turn, flags, heroHp, enemyHp, items: [], ...details });
   const physicalPierce = combinedPiercing(hero.pierce, runes, 'physical');
   const magicPierce = combinedPiercing(hero.magicPierce, runes, 'magic');
   combatImpact(hero, enemy, loadoutEffects(runes, enemy, hero), turn => {
@@ -140,7 +143,10 @@ export function traceFight(hero, enemy, runes, health) {
     if (opening && turn.turn === 1) attackFlags.push('opening');
     if (turn.plating) attackFlags.push('plating');
     if (turn.barrier) attackFlags.push('barrier');
-    addFrame('strike', damage, turn.turn, attackFlags);
+    addFrame('strike', damage, turn.turn, attackFlags, {
+      items: attackers.map(rune => ({ id: rune.id, effect: rune.type, opening: turn.turn === 1 && Boolean(rune.opening) })),
+      plating: turn.plating, barrier: turn.barrier,
+    });
 
     if (turn.recovery) {
       enemyHp += turn.recovery;
@@ -148,7 +154,9 @@ export function traceFight(hero, enemy, runes, health) {
     }
     if (turn.counter === null) return;
     if (turn.skipped) {
-      addFrame('stun', turn.incoming, turn.turn);
+      addFrame('stun', turn.incoming, turn.turn, [], {
+        items: [{ id: runes.find(rune => rune.stun).id, effect: 'stun' }],
+      });
       return;
     }
     const retaliation = Math.min(heroHp, turn.counter);
@@ -158,7 +166,23 @@ export function traceFight(hero, enemy, runes, health) {
     if (turn.evenBonus) counterFlags.push('alternate-counter');
     if (turn.firstBonus) counterFlags.push('first-counter');
     if (turn.rageBonus) counterFlags.push('rage');
-    addFrame('counter', retaliation, turn.turn, counterFlags);
+    // Attribute the actual blocked HP: permanent guard first, then the single-use shields.
+    const baseGuard = Math.min(turn.incoming, hero.guard ?? 0);
+    let remaining = turn.incoming - baseGuard;
+    const items = [];
+    for (const effect of ['guard', 'shield']) {
+      if (effect === 'shield' && !turn.shieldAvailable) continue;
+      for (const rune of runes) {
+        const capacity = (rune.type === effect ? rune.power : 0) + (rune[effect] ?? 0);
+        const blocked = Math.min(remaining, capacity);
+        if (blocked > 0) items.push({ id: rune.id, effect, blocked });
+        remaining -= blocked;
+      }
+    }
+    addFrame('counter', retaliation, turn.turn, counterFlags, {
+      incoming: turn.incoming, absorbed: turn.incoming - turn.counter, baseGuard, items,
+      shieldSpent: turn.shieldAvailable > 0,
+    });
   }, physicalPierce, magicPierce);
   return { frames, startHeroHp: health, startEnemyHp: enemy.hp };
 }

@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import * as optimization from '../dist/optimization.mjs';
 
 // Run the same battle, reward and forging transitions as the browser.
-const gameSource = readFileSync(new URL('../dist/game.mjs', import.meta.url), 'utf8').replace(/^import[^\n]*\n/, '');
+const gameSource = readFileSync(new URL('../dist/game.mjs', import.meta.url), 'utf8').replace(/^import[^\n]*\n/gm, '');
 
 const element = {
   innerHTML: '',
@@ -16,7 +16,9 @@ const element = {
 
 function runGame(driver, bindings = {}) {
   return runInNewContext(gameSource + '\n' + driver, {
-    ...optimization, assert, crypto, document: { querySelector() { return element; } }, window: { addEventListener() {} }, ...bindings,
+    ...optimization, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
+    document: { ...element, body: { classList: { toggle() {} } }, querySelector() { return element; } },
+    window: { addEventListener() {} }, ...bindings,
   });
 }
 
