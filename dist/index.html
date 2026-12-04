@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101011">
+  <meta name="description" content="Пошаговая стратегия про предметы, общий заряд и поиск лучшего пути через подземелье.">
+  <title>Предел глубины</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./game.mjs"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="./" aria-label="Предел глубины, главная">
+        <span class="brand-mark" aria-hidden="true">✷</span>
+        <span>Предел глубины</span>
+      </a>
+      <div class="top-actions">
+        <button id="tutorial-open" class="button subtle" type="button" aria-controls="app" aria-pressed="false">Обучение</button>
+        <button id="glossary-open" class="button subtle" type="button" aria-haspopup="dialog">Глоссарий</button>
+        <button id="forge-open" class="button subtle" type="button">Рецепты</button>
+        <button id="help-open" class="button subtle" type="button">Правила</button>
+        <button id="new-run" class="button outline" type="button">Новый поход</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="app"></main>
+  <dialog id="help" class="help rules-dialog" aria-labelledby="rules-title">
+    <form method="dialog" class="dialog-header">
+      <h2 id="rules-title">Правила похода</h2>
+      <button class="button subtle" aria-label="Закрыть">✕</button>
+    </form>
+    <div id="rules-content"></div>
+    <form method="dialog"><button class="button primary">Понятно</button></form>
+  </dialog>
+  <dialog id="backpack-dialog" class="help forge-book" aria-labelledby="backpack-title">
+    <form method="dialog" class="dialog-header">
+      <h2 id="backpack-title">Снаряжение</h2>
+      <button class="button subtle" aria-label="Закрыть рюкзак">✕</button>
+    </form>
+    <p class="muted forge-note">Предметы можно менять и объединять в лагере после секции.</p>
+    <div id="backpack-content"></div>
+  </dialog>
+  <dialog id="forge-book" class="help forge-book" aria-labelledby="forge-book-title">
+    <form method="dialog" class="dialog-header">
+      <h2 id="forge-book-title">Рецепты кузницы</h2>
+      <button class="button subtle" aria-label="Закрыть рецепты">✕</button>
+    </form>
+    <div id="forge-legend"></div>
+    <div id="forge-recipes" class="recipe-grid"></div>
+  </dialog>
+  <dialog id="glossary" class="help glossary-dialog" aria-labelledby="glossary-title">
+    <div class="glossary-header">
+      <form method="dialog" class="dialog-header">
+        <h2 id="glossary-title">Глоссарий</h2>
+        <button class="button subtle" aria-label="Закрыть глоссарий">✕</button>
+      </form>
+      <div class="glossary-controls">
+        <div class="tabs" id="glossary-tabs" role="tablist" aria-label="Разделы глоссария">
+          <button id="glossary-items-tab" type="button" role="tab" data-section="items" aria-selected="true" aria-controls="glossary-items">Предметы</button>
+          <button id="glossary-monsters-tab" type="button" role="tab" data-section="monsters" aria-selected="false" aria-controls="glossary-monsters" tabindex="-1">Монстры</button>
+        </div>
+        <label class="glossary-search"><span>Поиск</span><input id="glossary-search" type="search" placeholder="Название или эффект" autocomplete="off"></label>
+      </div>
+    </div>
+    <p id="glossary-count" class="muted glossary-count" role="status"></p>
+    <section id="glossary-items" role="tabpanel" aria-labelledby="glossary-items-tab" class="glossary-grid"></section>
+    <section id="glossary-monsters" role="tabpanel" aria-labelledby="glossary-monsters-tab" class="glossary-grid" hidden></section>
+  </dialog>
+  <dialog id="enemy-info" class="help">
+    <form method="dialog" class="dialog-header">
+      <h2 id="enemy-info-title"></h2>
+      <button class="button subtle" aria-label="Закрыть карточку">✕</button>
+    </form>
+    <div id="enemy-info-stats"></div>
+  </dialog>
+</body>
+</html>

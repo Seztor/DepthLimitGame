@@ -1,0 +1,213 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
+import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyTutorial } from './balance-helpers.mjs';
+
+const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
+const runes = [
+  { type: 'physical', name: 'Разрез', cost: 2, power: 15, pierce: 50 },
+  { type: 'physical', name: 'Засада', cost: 2, power: 13, pierce: 30, opening: 11 },
+  { type: 'magic', name: 'Громовой захват', cost: 5, power: 12, pierce: 25, stun: true },
+  { type: 'shield', name: 'Каменная печать', cost: 2, power: 5 },
+  { type: 'shield', name: 'Бастион', cost: 5, power: 8, guard: 3 },
+  { type: 'guard', name: 'Стойка', cost: 2, power: 2 },
+];
+const enemies = [
+  { hp: 51, armor: 45, ward: 10, attack: 7, plating: 7 },
+  { hp: 55, armor: 10, ward: 55, attack: 8, renewal: 8 },
+  { hp: 49, armor: 30, ward: 30, attack: 9, ambush: 6 },
+  { hp: 50, armor: 10, ward: 35, attack: 8, ramp: 2, rage: 3 },
+  { hp: 47, armor: -10, ward: 45, attack: 7, barrier: 28, renewal: 6 },
+  { hp: 72, armor: 20, ward: -12, attack: 15, counterInterval: 2, ramp: 3, rage: 2, ambush: 3 },
+];
+
+function subsets(available) {
+  const choices = [[]];
+  for (const [index, rune] of available.entries()) {
+    choices.push([rune]);
+    for (const next of available.slice(index + 1)) choices.push([rune, next]);
+  }
+  return choices;
+}
+
+function playCounterByCounter(enemy, set) {
+  const piercingItems = set.filter(item => item.type === 'physical' && item.pierce);
+  const penetration = piercingItems.length === 2
+    ? 100 - (100 - piercingItems[0].pierce) * (100 - piercingItems[1].pierce) / 100
+    : undefined;
+  const multiplier = (resistance, pierce = 0) => Math.round((100 - (resistance - pierce)) * 100);
+  let raw = hero.physical * multiplier(enemy.armor, hero.pierce) + hero.magic * multiplier(enemy.ward, hero.magicPierce);
+  let opening = 0;
+  let guard = hero.guard;
+  let shield = 0;
+  let stun = false;
+  for (const rune of set) {
+    if (rune.type === 'physical' || rune.type === 'magic') {
+      const factor = rune.type === 'physical'
+        ? multiplier(enemy.armor, rune.pierce ? (penetration ?? rune.pierce) : 0)
+        : multiplier(enemy.ward, rune.pierce);
+      raw += rune.power * factor;
+      opening += (rune.opening ?? 0) * factor;
+    }
+    guard += (rune.type === 'guard' ? rune.power : 0) + (rune.guard ?? 0);
+    shield += (rune.type === 'shield' ? rune.power : 0) + (rune.shield ?? 0);
+    stun ||= Boolean(rune.stun);
+  }
+  const damage = Math.max(1, Math.floor(raw / 10000));
+  const firstBeforeBarrier = Math.max(0, Math.max(1, Math.floor((raw + opening) / 10000)) - (enemy.plating ?? 0));
+  let barrier = enemy.barrier ?? 0;
+  const firstDamage = Math.max(0, firstBeforeBarrier - barrier);
+  let hp = enemy.hp;
+  let loss = 0;
+  let absorbed = 0;
+  let rounds = 0;
+  let counters = 0;
+  let stunned = false;
+  while (hp > 0) {
+    rounds++;
+    const strike = rounds === 1 ? firstBeforeBarrier : damage;
+    const blocked = Math.min(barrier, strike);
+    barrier -= blocked;
+    hp -= strike - blocked;
+    if (hp <= 0) break;
+    if (rounds === 1) hp = Math.min(enemy.hp, hp + (enemy.renewal ?? 0));
+    if (rounds % (enemy.counterInterval ?? 1) !== 0) continue;
+    counters++;
+    const rawHit = enemy.attack + (counters - 1) * (enemy.ramp ?? 0) +
+      (counters === 1 ? (enemy.ambush ?? 0) : 0) + (counters % 2 === 0 ? (enemy.rage ?? 0) : 0);
+    if (counters === 1 && stun) {
+      stunned = true;
+      absorbed += rawHit;
+      continue;
+    }
+    const hit = Math.max(0, rawHit - guard - shield);
+    shield = 0;
+    loss += hit;
+    absorbed += rawHit - hit;
+  }
+  return { cost: set.reduce((sum, rune) => sum + rune.cost, 0), damage, firstDamage, rounds, loss, absorbed, stunned };
+}
+
+test('battle prediction and branch and bound match exhaustive choices', () => {
+  for (const enemy of enemies) {
+    const outcomes = subsets(runes).map(set => {
+      const expected = playCounterByCounter(enemy, set);
+      assert.deepEqual(previewFight(hero, enemy, set), expected);
+      return expected;
+    });
+    for (let budget = 0; budget <= 12; budget++) {
+      for (const exact of [false, true]) {
+        const best = outcomes.filter(fight => exact ? fight.cost === budget : fight.cost <= budget)
+          .sort((a, b) => a.loss - b.loss || a.rounds - b.rounds || a.cost - b.cost || b.damage - a.damage)[0];
+        const found = findLoadout(runes, hero, enemy, budget, exact).best;
+        if (found) {
+          const { runes: chosen, ...outcome } = found;
+          assert.ok(chosen.length <= 2);
+          assert.deepEqual(outcome, best);
+        } else {
+          assert.equal(best, undefined);
+        }
+      }
+    }
+  }
+});
+
+test('the percentage counts whole legal rune allocations, including losing allocations', () => {
+  function enumerate(roster, available, energy, health) {
+    if (!roster.length) return { legal: 1, winning: Number(health > 0) };
+    const total = { legal: 0, winning: 0 };
+    for (const set of subsets(available)) {
+      const fight = playCounterByCounter(roster[0], set);
+      if (fight.cost > energy) continue;
+      const rest = enumerate(roster.slice(1), available.filter(rune => !set.includes(rune)),
+        energy - fight.cost, health - fight.loss);
+      total.legal += rest.legal;
+      total.winning += rest.winning;
+    }
+    return total;
+  }
+  const roster = [enemies[1], enemies[4], enemies[5]];
+  for (const health of [1, 16, 28, 90]) {
+    for (const energy of [0, 4, 12]) {
+      const result = planRoute({ hero, enemies: roster, runes, health, energy, countRoutes: true });
+      assert.deepEqual({ legal: result.totalRoutes, winning: result.winningRoutes }, enumerate(roster, runes, energy, health));
+      assert.equal(result.best.wins === roster.length, result.winningRoutes > 0);
+    }
+  }
+});
+
+test('random sectors retain the configured win rate on varied and low-health builds', () => {
+  assert.equal(verifyEncounterGeneration(), 225);
+});
+
+test('piercing below zero increases only its own damage source', () => {
+  const enemy = { armor: 35, ward: 10 };
+  assert.equal(effectiveResistance(enemy.armor, 50), -15);
+  assert.equal(runeDamage({ type: 'physical', power: 100, pierce: 50 }, enemy), 11500);
+  assert.equal(runeDamage({ type: 'physical', power: 100, pierce: 20 }, enemy), 8500);
+  assert.equal(runeDamage({ type: 'magic', power: 100, pierce: 25 }, enemy), 11500);
+});
+
+test('armor penetration stacks symmetrically with diminishing returns for the two physical items', () => {
+  const first = { type: 'physical', name: 'Разрез', cost: 2, power: 20, pierce: 50 };
+  const second = { type: 'physical', name: 'Бронебойная игла', cost: 1, power: 20, pierce: 65 };
+  const magic = { type: 'magic', name: 'Лунная призма', cost: 2, power: 20, pierce: 56 };
+  const enemy = { armor: 35, ward: 40, hp: 140, attack: 6 };
+  const base = { physical: 10, magic: 0 };
+  assert.equal(sharedArmorPiercing([first, second]), 82.5);
+  assert.equal(sharedArmorPiercing([second, first]), 82.5);
+  assert.equal(sharedArmorPiercing([first, { ...second, pierce: 50 }]), 75);
+  assert.equal(sharedArmorPiercing([first, magic]), undefined);
+  assert.equal(effectiveResistance(enemy.armor, sharedArmorPiercing([first, second])), -47.5);
+  assert.equal(previewFight(base, enemy, [first, second]).damage, 65);
+  assert.deepEqual(previewFight(base, enemy, [first, second]), previewFight(base, enemy, [second, first]));
+  assert.deepEqual(findLoadout([magic, second, first], base, enemy, 3).best.runes, [second, first]);
+  assert.ok(traceFight(base, enemy, [first, second], 50).frames[0].flags.includes('armor-penetration'));
+});
+
+test('the draft is random and rewards exhaust without repeating, including unclaimed offers', () => {
+  assert.ok(verifyDraftAndDrops() >= 15);
+});
+
+test('camp keeps swapped and unclaimed equipment separate from the six active slots', () => {
+  assert.ok(verifyCampInventory());
+});
+
+test('the trial uses real combat and preserves an in-progress draft after skip, loss and victory', () => {
+  assert.ok(verifyTutorial());
+});
+
+test('items and different effects have unique sprites, with consistent icons in rules and recipes', () => {
+  assert.ok(verifyIconsAndHelp());
+});
+
+test('the glossary covers the live catalog and finds names, components and effects', () => {
+  assert.ok(verifyGlossary());
+});
+
+test('Bastion requires two rewards and can be made from both saved components', () => {
+  assert.ok(Number.isInteger(verifyBastionProgression()));
+});
+
+test('battle replay records real HP changes and stops on a lethal hit', () => {
+  for (const enemy of enemies) {
+    for (const runesInBattle of subsets(runes)) {
+      const prediction = previewFight(hero, enemy, runesInBattle);
+      for (const health of [1, 200]) {
+        const replay = traceFight(hero, enemy, runesInBattle, health);
+        const final = replay.frames.at(-1);
+        assert.equal(final.heroHp, Math.max(0, health - prediction.loss));
+        if (prediction.loss >= health) {
+          assert.equal(final.kind, 'counter');
+          assert.ok(final.enemyHp > 0);
+        } else {
+          assert.equal(final.enemyHp, 0);
+          assert.equal(final.turn, prediction.rounds);
+        }
+      }
+    }
+  }
+  const replay = traceFight(hero, enemies[1], [runes[2], runes[4]], 30);
+  assert.deepEqual(replay.frames.slice(0, 3).map(frame => frame.kind), ['strike', 'renewal', 'stun']);
+  assert.ok(replay.frames.some(frame => frame.kind === 'counter' && frame.flags.includes('block')));
+});
