@@ -25,3 +25,11 @@ node --test tests/combat.test.mjs
 ```powershell
 node tests/balance.mjs
 ```
+
+## Публикация на GitHub Pages
+
+Workflow автоматически публикует содержимое `dist` при каждом push в `main`.
+В настройках репозитория в разделе **Settings → Pages** выберите **GitHub Actions**
+как источник публикации.
+
+Адрес сайта: <https://seztor.github.io/DepthLimitGame/>.
