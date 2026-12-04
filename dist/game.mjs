@@ -4,11 +4,11 @@ const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.20;
 
 const initialRunes = [
-  { id: 'heavy', name: 'Тяжёлый удар', type: 'physical', cost: 4, power: 27 },
+  { id: 'heavy', name: 'Тяжёлый удар', type: 'physical', cost: 4, power: 29 },
   { id: 'spark', name: 'Искра', type: 'magic', cost: 3, power: 18 },
   { id: 'seal', name: 'Каменная печать', type: 'shield', cost: 2, power: 6 },
   { id: 'lance', name: 'Выпад', type: 'physical', cost: 1, power: 11 },
-  { id: 'stance', name: 'Стальной наруч', type: 'guard', cost: 2, power: 2 },
+  { id: 'stance', name: 'Стальной наруч', type: 'guard', cost: 2, power: 3 },
   { id: 'echo', name: 'Эхо', type: 'magic', cost: 1, power: 8 },
 ];
 
@@ -18,7 +18,7 @@ const rewards = [
   { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 22, pierce: 10 },
   { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 13, pierce: 25 },
   { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 15 },
-  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 8, pierce: 20 },
+  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 8, pierce: 15 },
   { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 25 },
   { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 25 },
   { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 47, guard: 1 },
@@ -27,7 +27,7 @@ const rewards = [
   { id: 'amulet', name: 'Охранный амулет', type: 'shield', cost: 1, power: 3 },
   { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 14, pierce: 20 },
   { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 9, opening: 10 },
-  { id: 'frost', name: 'Ледяное ядро', type: 'magic', cost: 3, power: 13, shield: 5 },
+  { id: 'frost', name: 'Ледяное ядро', type: 'magic', cost: 3, power: 13, shield: 6 },
   { id: 'sunstone', name: 'Солнечный камень', type: 'magic', cost: 2, power: 14, opening: 5 },
   { id: 'bark', name: 'Древесный щит', type: 'shield', cost: 2, power: 4, guard: 1 },
   { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 30 },

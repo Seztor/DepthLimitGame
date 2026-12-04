@@ -458,8 +458,8 @@ export function verifyIconsAndHelp() {
     assert.ok(rules.includes(sprite('armor-penetration')));
     assert.ok(rules.includes(sprite('bastion')));
     const armor = resistanceStat({ armor: 35 }, 'physical', [rewards.find(item => item.id === 'rift'), rewards.find(item => item.id === 'needle')]);
-    assert.ok(armor.includes('Вместе пробивают 40%'));
-    assert.ok(armor.includes('35% → −5%'));
+    assert.ok(armor.includes('Вместе пробивают 36,25%'));
+    assert.ok(armor.includes('35% → −1,25%'));
     const ward = resistanceStat(
       { ward: 10 },
       'magic',
