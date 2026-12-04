@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
+import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
 import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyItemBalance, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
@@ -31,12 +31,16 @@ function subsets(available) {
 }
 
 function playCounterByCounter(enemy, set) {
-  const piercingItems = set.filter(item => item.type === 'physical' && item.pierce);
-  const penetration = piercingItems.length === 2
-    ? 100 - (100 - piercingItems[0].pierce) * (100 - piercingItems[1].pierce) / 100
-    : undefined;
+  const stackPiercing = values => values.filter(value => value > 0)
+    .reduce((total, value) => total + value - total * value / 100, 0);
+  const armorPiercing = stackPiercing([hero.pierce, ...set
+    .filter(item => item.type === 'physical')
+    .map(item => item.pierce ?? 0)]);
+  const magicPiercing = stackPiercing([hero.magicPierce, ...set
+    .filter(item => item.type === 'magic')
+    .map(item => item.pierce ?? 0)]);
   const multiplier = (resistance, pierce = 0) => Math.round((100 - (resistance - pierce)) * 100);
-  let raw = hero.physical * multiplier(enemy.armor, hero.pierce) + hero.magic * multiplier(enemy.ward, hero.magicPierce);
+  let raw = hero.physical * multiplier(enemy.armor, armorPiercing) + hero.magic * multiplier(enemy.ward, magicPiercing);
   let opening = 0;
   let guard = hero.guard;
   let shield = 0;
@@ -44,8 +48,8 @@ function playCounterByCounter(enemy, set) {
   for (const rune of set) {
     if (rune.type === 'physical' || rune.type === 'magic') {
       const factor = rune.type === 'physical'
-        ? multiplier(enemy.armor, rune.pierce ? (penetration ?? rune.pierce) : 0)
-        : multiplier(enemy.ward, rune.pierce);
+        ? multiplier(enemy.armor, armorPiercing)
+        : multiplier(enemy.ward, magicPiercing);
       raw += rune.power * factor;
       opening += (rune.opening ?? 0) * factor;
     }
@@ -163,10 +167,26 @@ test('armor penetration stacks symmetrically with diminishing returns for the tw
   assert.equal(sharedArmorPiercing([first, { ...second, pierce: 50 }]), 75);
   assert.equal(sharedArmorPiercing([first, magic]), undefined);
   assert.equal(effectiveResistance(enemy.armor, sharedArmorPiercing([first, second])), -47.5);
-  assert.equal(previewFight(base, enemy, [first, second]).damage, 65);
+  assert.equal(previewFight(base, enemy, [first, second]).damage, 73);
   assert.deepEqual(previewFight(base, enemy, [first, second]), previewFight(base, enemy, [second, first]));
   assert.deepEqual(findLoadout([magic, second, first], base, enemy, 3).best.runes, [second, first]);
   assert.ok(traceFight(base, enemy, [first, second], 50).frames[0].flags.includes('armor-penetration'));
+});
+
+test('base and item piercing stack diminishingly for physical and magical damage', () => {
+  const physicalItems = [
+    { type: 'physical', cost: 1, power: 10, pierce: 50 },
+    { type: 'physical', cost: 1, power: 10, pierce: 65 },
+  ];
+  const magicItems = [
+    { type: 'magic', cost: 1, power: 10, pierce: 40 },
+    { type: 'magic', cost: 1, power: 10, pierce: 30 },
+  ];
+  const enemy = { hp: 140, armor: 60, ward: 60, attack: 6 };
+  assert.equal(combinedPiercing(20, physicalItems, 'physical'), 86);
+  assert.equal(combinedPiercing(15, magicItems, 'magic'), 64.3);
+  assert.equal(previewFight({ physical: 10, magic: 0, pierce: 20 }, enemy, physicalItems).damage, 37);
+  assert.equal(previewFight({ physical: 0, magic: 10, magicPierce: 15 }, enemy, magicItems).damage, 31);
 });
 
 test('the draft is random and rewards exhaust without repeating, including unclaimed offers', () => {

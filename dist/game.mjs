@@ -1,4 +1,4 @@
-import { effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, RUNE_SLOTS, sharedArmorPiercing, traceFight } from './optimization.mjs';
+import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
 
 const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.20;
@@ -18,7 +18,7 @@ const rewards = [
   { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 25, pierce: 15 },
   { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 15, pierce: 35 },
   { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 20 },
-  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 40 },
+  { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 30 },
   { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 35 },
   { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 35 },
   { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 52, guard: 1 },
@@ -208,8 +208,8 @@ const tutorialSteps = [
 
 const attributes = [
   { id: 'strength', name: 'Сила', icon: 'strength', bonuses: [['health', 'Макс. HP +6'], ['healing', 'Лечение +2'], ['guard', 'Снижение урона +1 за два очка']] },
-  { id: 'agility', name: 'Ловкость', icon: 'agility', bonuses: [['physical-damage', 'Физический урон +3'], ['armor-penetration', 'Пробитие брони +3', 'Для базового урона героя, максимум 27']] },
-  { id: 'intellect', name: 'Интеллект', icon: 'intellect', bonuses: [['magic-damage', 'Магический урон +3'], ['magic-penetration', 'Магическое пробитие +2', 'Для базового урона героя, максимум 20']] },
+  { id: 'agility', name: 'Ловкость', icon: 'agility', bonuses: [['physical-damage', 'Физический урон +3'], ['armor-penetration', 'Пробитие брони +3', 'Стакается с предметами по закону убывающей полезности, максимум 27']] },
+  { id: 'intellect', name: 'Интеллект', icon: 'intellect', bonuses: [['magic-damage', 'Магический урон +3'], ['magic-penetration', 'Магическое пробитие +2', 'Стакается с предметами по закону убывающей полезности, максимум 20']] },
 ];
 
 const app = document.querySelector('#app');
@@ -504,8 +504,8 @@ function heroPanel() {
         ${[
           ['physical-damage', 'Физический урон', physical], ['magic-damage', 'Магический урон', magic],
           ['healing', 'Лечение в лагере', recovery + ' HP'], ['guard', 'Снижение урона', guard + ' HP', 'За каждую полученную контратаку'],
-          ['armor-penetration', 'Пробитие брони', pierce + '%', 'Для базового физического урона героя'],
-          ['magic-penetration', 'Магическое пробитие', magicPierce + '%', 'Для базового магического урона героя'],
+          ['armor-penetration', 'Пробитие брони', pierce + '%', 'Стакается с пробитием предметов по закону убывающей полезности'],
+          ['magic-penetration', 'Магическое пробитие', magicPierce + '%', 'Стакается с пробитием предметов по закону убывающей полезности'],
         ].map(([icon, label, value, hint = label]) => `<div title="${hint}"><dt>${sprite(icon)}${label}</dt><dd>${value}</dd></div>`).join('')}
       </dl>
     </div>
@@ -529,15 +529,16 @@ function resistanceStat(enemy, type, chosen, stats) {
   const base = physical ? enemy.armor : enemy.ward;
   const basePierce = physical ? stats?.pierce : stats?.magicPierce;
   const piercingItems = chosen.filter(item => item.type === type && item.pierce);
-  const shared = physical ? sharedArmorPiercing(piercingItems) : undefined;
-  const sources = shared === undefined
-    ? piercingItems.map(item => [item.name, item.pierce])
-    : [[piercingItems.map(item => item.name).join(' + '), shared, true]];
-  if (basePierce) sources.unshift(['Базовый урон', basePierce]);
+  const shared = combinedPiercing(basePierce, chosen, type);
+  const sources = shared === undefined ? [] : [[
+    [...(basePierce ? ['Базовое пробитие'] : []), ...piercingItems.map(item => item.name)].join(' + '),
+    shared,
+    Number(Boolean(basePierce)) + piercingItems.length > 1,
+  ]];
   const format = value => (value < 0 ? '−' : '') + number.format(Math.abs(value)) + '%';
   const changes = sources.map(([label, piercing, paired]) => {
     const adjusted = effectiveResistance(base, piercing);
-    return `<li><span>${label}</span>${paired ? `<span title="Второй предмет пробивает оставшуюся после первого долю. Порядок не важен.">Вместе пробивают ${format(piercing)}</span>` : ''}<strong class="${adjusted < 0 ? 'good' : ''}">${format(base)} → ${format(adjusted)}</strong></li>`;
+    return `<li><span>${label}</span>${paired ? `<span title="Базовое и предметное пробитие складываются с убывающей полезностью и применяются ко всему урону этого типа.">Вместе пробивают ${format(piercing)}</span>` : ''}<strong class="${adjusted < 0 ? 'good' : ''}">${format(base)} → ${format(adjusted)}</strong></li>`;
   }).join('');
   return `<div class="resistance-stat"><dt class="stat-label">${sprite(physical ? 'armor' : 'magic-resistance')}${physical ? 'Броня' : 'Сопротивление магии'}</dt>
     <dd class="${base < 0 ? 'good' : physical ? 'warm' : 'cool'}">${format(base)}${changes ? `<ul class="resistance-effects">${changes}</ul>` : ''}</dd></div>`;
@@ -586,8 +587,8 @@ function runeTraitDetails(rune, enemy, sharedPiercing) {
   if (rune.pierce) {
     const physical = rune.type === 'physical';
     traits.push([physical ? 'armor-penetration' : 'magic-penetration', `${physical ? 'Пробитие брони' : 'Магическое пробитие'} ${rune.pierce}%`,
-      physical && sharedPiercing !== undefined
-        ? `С учётом второго предмета пробитие составляет ${number.format(sharedPiercing)}%`
+      sharedPiercing !== undefined
+        ? `С учётом базового и выбранных источников общее пробитие составляет ${number.format(sharedPiercing)}%`
         : `Вычитает ${rune.pierce} из ${physical ? 'брони' : 'магического сопротивления'} врага для этого предмета`]);
   }
   if (rune.opening) {
@@ -691,13 +692,19 @@ function runeCard(rune, { active, disabled = false, spent = false, action, enemy
 }
 
 function runePanel(enemy, fight) {
-  const shared = sharedArmorPiercing(selection());
+  const chosen = selection();
+  const stats = hero();
   const cards = state.runes.map(rune => {
     const active = state.selected.has(rune.id);
     const spent = state.spent.has(rune.id);
     const unavailable = fight.cost + rune.cost > state.energy || state.selected.size >= RUNE_SLOTS;
+    const preview = active ? chosen : chosen.length < RUNE_SLOTS ? [...chosen, rune] : [rune];
+    const physicalPierce = combinedPiercing(stats.pierce, preview, 'physical');
+    const magicPierce = combinedPiercing(stats.magicPierce, preview, 'magic');
     return runeCard(rune, {
-      active, spent, action: 'rune', enemy, sharedPiercing: active ? shared : undefined, disabled: spent || (!active && unavailable),
+      active, spent, action: 'rune', enemy,
+      sharedPiercing: rune.type === 'physical' ? physicalPierce : rune.type === 'magic' ? magicPierce : undefined,
+      disabled: spent || (!active && unavailable),
     });
   }).join('');
   return `<section class="panel panel-pad loadout${state.tutorialReturn ? ' tutorial-loadout' : ''}">
@@ -1193,10 +1200,10 @@ function rulesContent() {
     </section>
     <section>
       <h3 class="stat-label">${sprite('armor-penetration')}Пробитие</h3>
-      <p>Карточка врага показывает сопротивление отдельно для каждого источника с пробитием.</p>
+      <p>Базовое и предметное пробитие складываются с убывающей полезностью. Итог применяется ко всему урону соответствующего типа.</p>
       <div class="effect-row">${chip('armor', 'Броня 30%')}<span aria-hidden="true">−</span>${chip('armor-penetration', 'Пробитие 50%')}<span aria-hidden="true">→</span><strong class="good">−20%</strong></div>
       <p>При −20% этот источник наносит на 20% больше своего обычного урона.</p>
-      <div class="rules-flow"><strong>50% + 50% → 75%</strong><span>Второй предмет пробивает половину оставшегося. Итог действует на оба предмета.</span></div>
+      <div class="rules-flow"><strong>20% + 50% → 60%</strong><span>Второй источник пробивает половину оставшегося сопротивления. Броня и сопротивление магии считаются отдельно.</span></div>
     </section>
     <section>
       <h3 class="stat-label">${sprite('shield')}Защита</h3>

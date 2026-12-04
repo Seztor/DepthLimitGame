@@ -421,8 +421,16 @@ export function verifyIconsAndHelp() {
     assert.ok(rules.includes(sprite('armor-penetration')));
     assert.ok(rules.includes(sprite('bastion')));
     const armor = resistanceStat({ armor: 35 }, 'physical', [rewards.find(item => item.id === 'rift'), rewards.find(item => item.id === 'needle')]);
-    assert.ok(armor.includes('Вместе пробивают 61%'));
-    assert.ok(armor.includes('35% → −26%'));
+    assert.ok(armor.includes('Вместе пробивают 54,5%'));
+    assert.ok(armor.includes('35% → −19,5%'));
+    const ward = resistanceStat(
+      { ward: 10 },
+      'magic',
+      [rewards.find(item => item.id === 'prism'), rewards.find(item => item.id === 'ash')],
+      { magicPierce: 20 },
+    );
+    assert.ok(ward.includes('Вместе пробивают 68,8%'));
+    assert.ok(ward.includes('10% → −58,8%'));
     assert.ok(heroPanel().includes('data-action="open-backpack"'));
     for (const enemy of creatures) assert.ok(enemyStats(enemy).includes(sprite('counter')));
     for (const item of [...runePool, ...recipes.map(recipe => recipe.rune)]) {

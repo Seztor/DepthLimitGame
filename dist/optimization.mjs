@@ -12,15 +12,27 @@ function stackArmorPiercing(first, second) {
   return first + second - first * second / 100;
 }
 
+function combinePiercing(piercing) {
+  const sources = piercing.filter(value => value > 0);
+  return sources.length ? sources.reduce(stackArmorPiercing, 0) : undefined;
+}
+
+export function combinedPiercing(basePierce, runes, type) {
+  return combinePiercing([
+    basePierce ?? 0,
+    ...runes.filter(rune => rune.type === type).map(rune => rune.pierce ?? 0),
+  ]);
+}
+
 export function sharedArmorPiercing(runes) {
   const piercing = runes.map(armorPiercing).filter(Boolean);
-  if (piercing.length === RUNE_SLOTS) return stackArmorPiercing(...piercing);
+  if (piercing.length === RUNE_SLOTS) return combinePiercing(piercing);
 }
 
 export function runeDamage(rune, enemy, power = rune.power, sharedPiercing) {
   if (rune.type !== 'physical' && rune.type !== 'magic') return 0;
   const resistance = rune.type === 'physical' ? enemy.armor : enemy.ward;
-  const piercing = armorPiercing(rune) ? (sharedPiercing ?? rune.pierce) : rune.pierce;
+  const piercing = sharedPiercing ?? rune.pierce;
   return power * (100 - effectiveResistance(resistance, piercing));
 }
 
@@ -43,11 +55,11 @@ function addEffects(a, b) {
   };
 }
 
-function combatImpact(hero, enemy, effects, recordTurn) {
-  const armor = effectiveResistance(enemy.armor, hero.pierce);
-  const ward = effectiveResistance(enemy.ward, hero.magicPierce);
+function combatImpact(hero, enemy, effects, recordTurn, physicalPierce = hero.pierce, magicPierce = hero.magicPierce) {
+  const armor = effectiveResistance(enemy.armor, physicalPierce);
+  const ward = effectiveResistance(enemy.ward, magicPierce);
   const power = hero.physical * (100 - armor) + hero.magic * (100 - ward) + effects.power;
-  // Combined piercing has two decimal digits. Normalize the sum before flooring the HP damage.
+  // Keep four decimal places of damage precision before flooring HP damage.
   const damage = Math.max(1, Math.floor(Math.round(power * 100) / 10000));
   const openingDamage = Math.max(1, Math.floor(Math.round((power + effects.opening) * 100) / 10000));
   const afterPlating = Math.max(0, openingDamage - (enemy.plating ?? 0));
@@ -89,14 +101,23 @@ function combatImpact(hero, enemy, effects, recordTurn) {
   return { damage, firstDamage, rounds, loss, absorbed, stunned };
 }
 
-function loadoutEffects(runes, enemy) {
-  const shared = sharedArmorPiercing(runes);
-  return runes.reduce((sum, rune) => addEffects(sum, runeEffects(rune, enemy, shared)), noEffects);
+function loadoutEffects(runes, enemy, hero) {
+  const physicalPierce = combinedPiercing(hero.pierce, runes, 'physical');
+  const magicPierce = combinedPiercing(hero.magicPierce, runes, 'magic');
+  return runes.reduce((sum, rune) => {
+    const shared = rune.type === 'physical' ? physicalPierce : rune.type === 'magic' ? magicPierce : undefined;
+    return addEffects(sum, runeEffects(rune, enemy, shared));
+  }, noEffects);
 }
 
 export function previewFight(hero, enemy, runes) {
   const cost = runes.reduce((sum, rune) => sum + rune.cost, 0);
-  return { cost, ...combatImpact(hero, enemy, loadoutEffects(runes, enemy)) };
+  const physicalPierce = combinedPiercing(hero.pierce, runes, 'physical');
+  const magicPierce = combinedPiercing(hero.magicPierce, runes, 'magic');
+  return {
+    cost,
+    ...combatImpact(hero, enemy, loadoutEffects(runes, enemy, hero), undefined, physicalPierce, magicPierce),
+  };
 }
 
 export function traceFight(hero, enemy, runes, health) {
@@ -107,7 +128,9 @@ export function traceFight(hero, enemy, runes, health) {
   const magicPiercing = Boolean(hero.magicPierce || runes.some(rune => rune.type === 'magic' && rune.pierce));
   const opening = runes.some(rune => rune.opening);
   const addFrame = (kind, amount, turn, flags = []) => frames.push({ kind, amount, turn, flags, heroHp, enemyHp });
-  combatImpact(hero, enemy, loadoutEffects(runes, enemy), turn => {
+  const physicalPierce = combinedPiercing(hero.pierce, runes, 'physical');
+  const magicPierce = combinedPiercing(hero.magicPierce, runes, 'magic');
+  combatImpact(hero, enemy, loadoutEffects(runes, enemy, hero), turn => {
     if (heroHp <= 0) return;
     const damage = Math.min(enemyHp, turn.attack);
     enemyHp -= damage;
@@ -136,7 +159,7 @@ export function traceFight(hero, enemy, runes, health) {
     if (turn.firstBonus) counterFlags.push('first-counter');
     if (turn.rageBonus) counterFlags.push('rage');
     addFrame('counter', retaliation, turn.turn, counterFlags);
-  });
+  }, physicalPierce, magicPierce);
   return { frames, startHeroHp: health, startEnemyHp: enemy.hp };
 }
 
@@ -145,15 +168,30 @@ function compareLoadouts(a, b) {
 }
 
 export function findLoadout(runes, hero, enemy, limit, exact = false, record = false) {
-  // Allow every physical item its strongest partner in the bound, even if the pair won't fit.
+  // Allow every item its strongest same-type partner in the bound, even if the pair won't fit.
   const items = runes.map(rune => {
-    const ownPiercing = armorPiercing(rune);
-    const partner = runes.reduce((best, other) => other === rune ? best : Math.max(best, armorPiercing(other)), 0);
-    const shared = ownPiercing && partner ? stackArmorPiercing(ownPiercing, partner) : undefined;
+    const basePierce = rune.type === 'physical' ? hero.pierce : rune.type === 'magic' ? hero.magicPierce : 0;
+    const partner = runes.reduce((best, other) => other === rune || other.type !== rune.type
+      ? best
+      : Math.max(best, other.pierce ?? 0), 0);
+    const shared = combinedPiercing(basePierce, [
+      rune,
+      ...(partner ? [{ type: rune.type, pierce: partner }] : []),
+    ], rune.type);
     return { rune, effects: runeEffects(rune, enemy, shared) };
   });
   let best = null;
   const trace = [];
+
+  function bestPossiblePiercing(type, basePierce, chosen, index) {
+    const remainingSlots = RUNE_SLOTS - chosen.length;
+    const strongest = items.slice(index)
+      .map(item => item.rune)
+      .filter(rune => rune.type === type)
+      .sort((a, b) => (b.pierce ?? 0) - (a.pierce ?? 0))
+      .slice(0, remainingSlots);
+    return combinedPiercing(basePierce, [...chosen, ...strongest], type);
+  }
 
   // Optimistically spend the remaining charge on each effect independently, with fractional runes.
   function upperBound(index, remaining, key) {
@@ -176,7 +214,15 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
       return;
     }
     const finished = index === items.length || remaining === 0 || chosen.length === RUNE_SLOTS;
-    const candidate = { cost, runes: chosen, ...combatImpact(hero, enemy, loadoutEffects(chosen, enemy)) };
+    const candidatePhysicalPierce = combinedPiercing(hero.pierce, chosen, 'physical');
+    const candidateMagicPierce = combinedPiercing(hero.magicPierce, chosen, 'magic');
+    const candidate = {
+      cost, runes: chosen,
+      ...combatImpact(
+        hero, enemy, loadoutEffects(chosen, enemy, hero), undefined,
+        candidatePhysicalPierce, candidateMagicPierce,
+      ),
+    };
     const optimistic = finished ? null : addEffects(optimisticChosen, {
       power: upperBound(index, remaining, 'power'),
       opening: upperBound(index, remaining, 'opening'),
@@ -184,7 +230,19 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
       guard: upperBound(index, remaining, 'guard'),
       stun: upperBound(index, remaining, 'stun'),
     });
-    const bound = { ...(optimistic ? combatImpact(hero, enemy, optimistic) : candidate), cost: exact ? limit : cost };
+    const bound = {
+      ...(optimistic
+        ? combatImpact(
+          hero,
+          enemy,
+          optimistic,
+          undefined,
+          bestPossiblePiercing('physical', hero.pierce, chosen, index),
+          bestPossiblePiercing('magic', hero.magicPierce, chosen, index),
+        )
+        : candidate),
+      cost: exact ? limit : cost,
+    };
     if (best && compareLoadouts(bound, best) >= 0) {
       if (record) trace.push({ move, cost, bound, note: 'Оценка не улучшает лучший набор' });
       return;
