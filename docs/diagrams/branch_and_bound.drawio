@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" type="device" compressed="false">
+  <diagram name="2. Метод ветвей и границ" id="branch_and_bound">
+    <mxGraphModel dx="827" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1.13" pageWidth="827" pageHeight="1169" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="start" value="Начало" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;rounded=1;arcSize=50;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="282" y="22" width="192" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="input" value="Данные героя и противника,&lt;br&gt;доступные предметы и лимит заряда" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=35;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="121" y="83" width="514" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="init" value="Начать с пустого набора&lt;br&gt;Лучший набор пока не выбран" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=hexagon;perimeter=hexagonPerimeter2;fixedSize=1;size=25;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="134" y="164" width="488" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="again" value="" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=ellipse;opacity=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="377" y="242" width="2" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="next" value="Выбрать непроверенную ветвь" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="134" y="262" width="488" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="budget" value="Заряда хватает?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="157" y="329" width="442" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="estimate" value="Рассчитать бой и оценить, что могут&lt;br&gt;дать оставшиеся предметы" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="134" y="435" width="488" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="promising" value="Ветвь может улучшить&lt;br&gt;результат?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="157" y="516" width="442" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="improves" value="Текущий набор&lt;br&gt;лучший?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="157" y="636" width="442" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="save" value="Запомнить набор и результат боя" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="134" y="756" width="488" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="saved" value="" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=ellipse;opacity=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="377" y="820" width="2" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="expand" value="Можно добавить&lt;br&gt;ещё предмет?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="157" y="840" width="442" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="fork" value="Добавить ветвь со следующим предметом&lt;br&gt;и ветвь без него" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="134" y="960" width="488" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="tested" value="" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=ellipse;opacity=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="377" y="1038" width="2" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="done" value="Все ветви&lt;br&gt;проверены?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="157" y="1058" width="442" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="out" value="Лучший набор, потери здоровья,&lt;br&gt;число ударов, расход заряда и урон" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=parallelogram;perimeter=parallelogramPerimeter;fixedSize=1;size=35;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="121" y="1178" width="514" height="60" as="geometry"/>
+        </mxCell>
+        <mxCell id="finish" value="Конец" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;rounded=1;arcSize=50;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="282" y="1259" width="192" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="pruned" value="" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=ellipse;opacity=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="750" y="559" width="2" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="closed" value="" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=ellipse;opacity=0;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="750" y="883" width="2" height="2" as="geometry"/>
+        </mxCell>
+        <mxCell id="e-start-input" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="start" target="input" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-input-init" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="input" target="init" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-init-again" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0.5;" edge="1" source="init" target="again" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-again-next" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=0.5;entryX=0.5;entryY=0;" edge="1" source="again" target="next" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-next-budget" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="next" target="budget" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-budget-estimate" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="budget" target="estimate" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-estimate-promising" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="estimate" target="promising" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-promising-improves" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="promising" target="improves" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-improves-save" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="improves" target="save" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-save-saved" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0.5;" edge="1" source="save" target="saved" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-saved-expand" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=0.5;entryX=0.5;entryY=0;" edge="1" source="saved" target="expand" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-expand-fork" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="expand" target="fork" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-fork-tested" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0.5;" edge="1" source="fork" target="tested" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-tested-done" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=0.5;entryX=0.5;entryY=0;" edge="1" source="tested" target="done" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-done-out" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="done" target="out" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-out-finish" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" source="out" target="finish" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-improves-saved" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=1;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="improves" target="saved" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="682" y="680"/><mxPoint x="682" y="821"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e-done-again" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=1;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="done" target="again" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="820" y="1102"/><mxPoint x="820" y="243"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e-budget-pruned" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=1;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="budget" target="pruned" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="751" y="366"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="e-promising-pruned" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=1;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="promising" target="pruned" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-pruned-closed" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="pruned" target="closed" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-expand-closed" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=none;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=1;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="expand" target="closed" parent="1">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e-closed-tested" style="edgeStyle=none;rounded=0;html=1;startArrow=none;endArrow=block;endFill=1;endSize=9;strokeWidth=1.8;strokeColor=#15191E;exitPerimeter=0;entryPerimeter=0;exitX=0.5;exitY=0.5;entryX=0.5;entryY=0.5;" edge="1" source="closed" target="tested" parent="1">
+          <mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="751" y="1039"/></Array></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-budget-estimate" value="Да" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-budget-estimate">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="23" y="16" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-promising-improves" value="Да" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-promising-improves">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="23" y="16" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-improves-save" value="Да" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-improves-save">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="23" y="16" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-expand-fork" value="Да" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-expand-fork">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="23" y="16" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-done-out" value="Да" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-done-out">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="23" y="16" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-improves-saved" value="Нет" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-improves-saved">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="31" y="-15" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-done-again" value="Нет" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-done-again">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="31" y="-15" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-budget-pruned" value="Нет" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-budget-pruned">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="31" y="-15" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-promising-pruned" value="Нет" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-promising-pruned">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="31" y="-15" as="offset"/></mxGeometry>
+        </mxCell>
+        <mxCell id="label-e-expand-closed" value="Нет" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=18;fontFamily=Arial;fontColor=#15191E;" vertex="1" connectable="0" parent="e-expand-closed">
+          <mxGeometry x="-1" y="0" relative="1" as="geometry"><mxPoint x="31" y="-15" as="offset"/></mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
