@@ -31,7 +31,6 @@ node app/server.mjs
 ## Материалы проекта
 
 - [Запуск и проверка игры](./app/README.md)
-- [Спецификация игры](./docs/game/spec.md)
 - [Мини-ГДД (DOCX)](./docs/game/DepthLimit-GDD.docx)
 - [Презентация с интерактивной демонстрацией (PPTX)](./docs/game/DepthLimit-Presentation.pptx)
 
