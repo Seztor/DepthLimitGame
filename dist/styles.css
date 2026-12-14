@@ -168,7 +168,6 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 
 .title-row { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .title-row h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(2.2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.045em; }
-.title-row > div > p { color: var(--amber); letter-spacing: .12em; font-size: .78rem; text-transform: uppercase; margin-bottom: 8px; }
 .total-cleared { color: var(--muted); font-size: .87rem; padding-bottom: 3px; }
 .total-cleared strong { color: var(--ink); font-size: 1.05rem; margin-left: 4px; }
 .total-cleared span { color: var(--amber); margin-right: 4px; }
@@ -324,6 +323,7 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .forecast-values dt { color: var(--muted); }
 .forecast-values dd { font-weight: 670; white-space: nowrap; }
 .battle-button { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.loadout > .battle-button { width: auto; min-width: 178px; margin: 14px 0 0 auto; gap: 16px; }
 .warning { font-size: .84rem; margin: 6px 0; }
 .methods > section + section { border-top: 1px solid var(--line); margin-top: 15px; padding-top: 15px; }
 .methods .muted, .trace-metadata { font-size: .84rem; line-height: 1.42; margin: 6px 0 10px; }
@@ -355,7 +355,6 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .outcome p, .reward p { line-height: 1.55; }
 .outcome-comparison { padding: 10px 12px; margin: 13px 0; background: var(--surface); border-radius: 7px; }
 .outcome-comparison summary { color: var(--muted); cursor: pointer; font-size: .88rem; }
-.outcome-comparison > span { display: block; color: var(--muted); margin-top: 5px; font-size: .9rem; }
 .outcome-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .battle-replay { --blade: #fbd494; --magic: #a9deff; --ward: #8ee3ce; overflow: hidden; border: 1px solid #464040; border-radius: 10px; background: #15161a; }
 .arena-stage {
@@ -566,6 +565,122 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .rules-methods dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 .rules-methods dt { font-size: .87rem; font-weight: 650; }
 #enemy-info .enemy-stats { margin-top: 12px; }
+
+.lesson-header { flex-wrap: wrap; align-items: center; }
+.lesson-header h1 { font-size: clamp(2rem, 3.2vw, 2.8rem); }
+.lesson-header nav, .lesson-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.lesson-header [aria-pressed="true"] { color: var(--amber); background: #282119; border-color: #856840; }
+.lesson-intro { margin-bottom: 16px; line-height: 1.5; color: #d1cdc4; }
+.lesson-intro strong { color: var(--amber); }
+.lesson-enemies, .lesson-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.lesson-enemy { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.lesson-enemy:has(button):hover { border-color: #856840; }
+.lesson-enemy .button::after { content: ""; position: absolute; inset: 0 0 auto; height: 88px; }
+.lesson-enemy.chosen { border-color: var(--amber); }
+.lesson-portrait { isolation: isolate; position: relative; display: grid; align-items: end; min-height: 88px; overflow: hidden; background: radial-gradient(ellipse at 80% 50%, var(--glow), #151517 74%); }
+.lesson-portrait h2 { padding: 13px; text-shadow: 0 1px 4px #000, 0 0 11px #000; }
+.lesson-portrait small { display: block; margin-bottom: 5px; font-size: .78rem; font-weight: 500; color: var(--amber); }
+.lesson-portrait .enemy-painting { width: 46%; transform: translateY(-36%); }
+.lesson-enemy .enemy-stats { grid-template-columns: 1fr 1fr; gap: 7px; padding: 10px 13px; }
+.lesson-enemy .enemy-stats div { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 0; border: 0; }
+.lesson-enemy .enemy-stats dt { margin: 0; }
+.lesson-enemy .enemy-stats dd { font-size: .83rem; white-space: nowrap; }
+.lesson-enemy .enemy-rules { padding: 0 12px 8px; border: 0; }
+.lesson-enemy .enemy-rules .effect-chip { --chip-size: 16px; }
+.lesson-enemy .button { width: 100%; flex: 1; border-width: 1px 0 0; border-radius: 0; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.lesson-enemy .button[aria-pressed="true"] { background: #30261b; color: var(--amber); border-color: #856840; }
+.lesson-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lesson-choice { display: grid; gap: 13px; text-align: left; color: var(--ink); }
+.lesson-choice:hover { border-color: var(--amber); background: #26211a; }
+.lesson-choice > span, .breakdown li > div { display: flex; align-items: center; gap: 9px; }
+.lesson-choice .sprite { border-radius: 5px; }
+.lesson-choice b { color: var(--amber); margin-left: auto; }
+.lesson-footer { justify-content: flex-end; gap: 12px; }
+.lesson-footer p { flex: 1 1 300px; font-size: .93rem; line-height: 1.45; color: #ccc5b8; }
+.lesson-footer .button { white-space: normal; }
+.lesson-options .breakdown h2 { color: var(--amber); }
+.breakdown ol { margin: 10px 0; list-style: none; padding: 0; }
+.breakdown li { display: grid; gap: 5px; padding: 12px 0; border-top: 1px solid var(--line); font-size: .92rem; }
+.breakdown li strong { flex: 1; }
+.breakdown small:not(.danger), .breakdown .muted { color: var(--muted); font-size: .82rem; line-height: 1.4; }
+.breakdown li .charge-value { min-width: 34px; }
+.breakdown .outcome-comparison, .practice-result .outcome-comparison { margin: 0; }
+.review-cause { display: flex; gap: 16px; align-items: center; background: #211d18; border-color: #635039; padding: 15px 17px; }
+.review-cause .route-icon { flex-basis: 76px; height: 76px; border-color: #856840; }
+.review-cause h2 { color: var(--amber); }
+.review-cause p { font-size: .96rem; line-height: 1.48; margin-top: 5px; }
+.review-count { flex: none; text-align: center; margin-left: auto; border-left: 1px solid #635039; padding: 5px 12px 5px 26px; }
+.review-count small { color: #cec4b6; }
+.review-count strong { display: block; margin-top: 3px; font: 1.8rem Georgia, serif; }
+.review-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 16px 0; color: var(--muted); font-size: .88rem; }
+.review-stats strong { color: var(--ink); padding-right: 10px; border-right: 1px solid var(--line); }
+.review-stats .charge-value { color: var(--amber); }
+.review-stats > span:last-child { margin-left: auto; }
+.breakdown-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+.breakdown-heading .button { min-height: 31px; padding: 5px 9px; font-size: .8rem; }
+.review-plans > .breakdown > h2 { display: flex; align-items: center; min-height: 31px; }
+.review-plans .breakdown > ol > li.key-decision { margin-inline: -10px; padding-inline: 10px; background: #a7cf9f0d; border-radius: 5px; box-shadow: inset 3px 0 var(--green); }
+.review-plans .breakdown:first-child > ol > li.key-decision { background: #f1a0970d; box-shadow: inset 3px 0 var(--red); }
+.review-plans .breakdown { display: flex; flex-direction: column; }
+.review-plans .breakdown > ol > li { padding-block: 9px; gap: 4px; }
+.review-plans .outcome-comparison { padding: 5px 8px; }
+.review-plans .outcome-comparison summary { font-size: .8rem; }
+.review-plans .outcome-comparison summary:hover { color: var(--ink); }
+.review-total { display: flex; align-items: center; gap: 16px; border-top: 1px solid var(--line); padding-top: 10px; font-size: .9rem; margin-top: auto; }
+.review-total strong { margin-left: auto; }
+.review-plans .breakdown .replay-log li { display: list-item; padding: 4px 0; border: 0; }
+@media (max-width: 850px) {
+  .review-cause { flex-wrap: wrap; }
+  .review-cause .route-icon { display: none; }
+  .review-count { padding: 0; margin: 0; border: 0; text-align: left; }
+  .review-stats > span:last-child { margin-left: 0; }
+}
+.lesson-stock .rune { min-height: auto; }
+.lesson-stock .charge-value { color: var(--amber); }
+.practice-loadout .rune-grid { margin-bottom: 14px; }
+.practice-loadout .rune-grid, .lesson-stock .rune-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.practice-loadout .rune:disabled { opacity: .63; }
+.practice-result > :is(p, h2, span) { margin-bottom: 11px; }
+.practice-result .route-icon { width: 42px; }
+.trace-note { margin: 6px 0; font-size: .83rem; line-height: 1.35; color: var(--amber); }
+@media (max-width: 1120px) {
+  .lesson-enemy .enemy-stats { grid-template-columns: 1fr; }
+  .practice-loadout .rune-grid, .lesson-stock .rune-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+  .lesson-enemies, .lesson-options { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1101px) and (max-height: 920px) {
+  body:not(.front-view) main.shell { padding-block: 15px; }
+  body:not(.front-view) .masthead-inner { min-height: 56px; }
+  .title-row { margin-bottom: 12px; }
+  .title-row h1 { font-size: 2.45rem; }
+  .route { margin-bottom: 12px; }
+  .route-button { min-height: 52px; padding-block: 5px; }
+  .review-cause { padding-block: 10px; }
+  .review-stats { margin-block: 10px; }
+  .review-plans { margin-bottom: 10px; }
+  .review-plans .breakdown { padding-block: 11px; }
+  .review-plans .breakdown > ol { margin-block: 5px; }
+  .review-plans .breakdown > ol > li { padding-block: 7px; }
+  .wide-center .enemy-visual { min-height: clamp(96px, 14vh, 132px); }
+  .wide-center .enemy-painting { width: 270px; transform: translateY(-36%); }
+  .wide-center .enemy-stats { padding-block: 8px; }
+  .wide-center .enemy-rules { padding-block: 5px; }
+  .wide-center .hero-emblem { float: left; margin: 0 9px 10px 0; width: 38px; height: 38px; }
+  .wide-center .hero-panel h2 { line-height: 38px; }
+  .wide-center .hero-health { clear: both; }
+  .wide-center .hero-details dl > div { padding-block: 4px; }
+  .wide-center .resource { margin-top: 12px; }
+  .wide-center .panel-pad { padding: 13px; }
+  .wide-center .center-column { gap: 12px; }
+  .wide-center .loadout .rune { grid-template-columns: 46px 1fr; grid-template-rows: auto 1fr; min-height: 102px; gap: 4px 9px; }
+  .wide-center .loadout .rune-top { grid-row: span 2; display: grid; justify-items: center; gap: 4px; }
+  .wide-center .loadout .rune-art { --sprite-size: 44px; }
+  .wide-center .loadout .rune-meta { justify-items: center; }
+  .wide-center .loadout .rune-effects { align-content: start; }
+  .wide-center .loadout .battle-button { margin-top: 10px; }
+}
 
 @media (max-width: 1100px) {
   .shell { width: calc(100% - 36px); }

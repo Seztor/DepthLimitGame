@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
-import { verifyBastionProgression, verifyCampInventory, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyIconsAndHelp, verifyItemBalance, verifyTutorial } from './balance-helpers.mjs';
+import { verifyBastionProgression, verifyCampInventory, verifyDefeatReview, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyHintsOnlyDuringTutorial, verifyIconsAndHelp, verifyItemBalance, verifyTrainingScenarios, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
 const runes = [
@@ -136,6 +136,12 @@ test('the percentage counts whole legal rune allocations, including losing alloc
       const result = planRoute({ hero, enemies: roster, runes, health, energy, countRoutes: true });
       assert.deepEqual({ legal: result.totalRoutes, winning: result.winningRoutes }, enumerate(roster, runes, energy, health));
       assert.equal(result.best.wins === roster.length, result.winningRoutes > 0);
+      for (const first of result.openings) {
+        const remaining = runes.filter(item => !first.runes.includes(item));
+        const tail = enumerate(roster.slice(1), remaining, energy - first.cost, health - first.loss);
+        assert.equal(first.totalContinuations, tail.legal);
+        assert.equal(first.completions, tail.winning);
+      }
     }
   }
 });
@@ -199,6 +205,18 @@ test('camp keeps swapped and unclaimed equipment separate from the six active sl
 
 test('the trial uses real combat and preserves an in-progress draft after skip, loss and victory', () => {
   assert.ok(verifyTutorial());
+});
+
+test('a defeat review identifies the first irreversible choice and resets with the run', () => {
+  assert.ok(verifyDefeatReview());
+});
+
+test('forecasts and solver results stay hidden while the run is still in progress', () => {
+  assert.ok(verifyHintsOnlyDuringTutorial());
+});
+
+test('tutorial planning uses real combat, locks the allocation and preserves the original run', () => {
+  assert.ok(verifyTrainingScenarios());
 });
 
 test('items and different effects have unique sprites, with consistent icons in rules and recipes', () => {

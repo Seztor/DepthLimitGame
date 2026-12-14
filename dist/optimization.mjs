@@ -234,7 +234,7 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
   function search(index, cost, optimisticChosen, chosen, move) {
     const remaining = limit - cost;
     if (remaining < 0) {
-      if (record) trace.push({ move, cost, note: 'Лимит превышен, ветка отсечена' });
+      if (record) trace.push({ move, cost, chosen, best, note: 'Лимит превышен, ветка отсечена' });
       return;
     }
     const finished = index === items.length || remaining === 0 || chosen.length === RUNE_SLOTS;
@@ -268,12 +268,12 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
       cost: exact ? limit : cost,
     };
     if (best && compareLoadouts(bound, best) >= 0) {
-      if (record) trace.push({ move, cost, bound, note: 'Оценка не улучшает лучший набор' });
+      if (record) trace.push({ move, cost, chosen, best, bound, note: 'Даже в лучшем случае результат не улучшится. Ветвь отсечена.' });
       return;
     }
     const qualifies = (!exact || remaining === 0) && (!best || compareLoadouts(candidate, best) < 0);
     if (qualifies) best = candidate;
-    if (record) trace.push({ move, cost, bound, note: qualifies ? 'Новый лучший набор' : 'Проверяем следующие решения' });
+    if (record) trace.push({ move, cost, chosen, best, bound, note: qualifies ? 'Новый лучший набор' : 'Проверяем следующие решения' });
     if (finished) return;
 
     const item = items[index];
@@ -352,6 +352,14 @@ export function planRoute({ hero, enemies, runes, health, energy, countRoutes = 
 
   const openings = (options[0] ?? []).map(option => evaluate(0, health, energy, allRunes, option)).sort(comparePlans);
   const winningRoutes = openings.reduce((sum, option) => sum + option.completions, 0);
-  const totalRoutes = countRoutes ? countLegal(0, energy, allRunes) : null;
+  let totalRoutes = null;
+  if (countRoutes) {
+    totalRoutes = 0;
+    for (const opening of openings) {
+      // Count all legal continuations, even if this first move is fatal.
+      opening.totalContinuations = countLegal(1, energy - opening.cost, allRunes ^ opening.mask);
+      totalRoutes += opening.totalContinuations;
+    }
+  }
   return { best: openings[0], openings, winningRoutes, totalRoutes };
 }

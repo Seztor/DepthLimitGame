@@ -14,8 +14,14 @@ const element = {
   querySelectorAll() { return []; },
 };
 
+const controls = `
+function selectPlannedRunes() {
+  for (const rune of currentPlan().best.runes) actions.rune(rune.id);
+}
+`;
+
 function runGame(driver, bindings = {}) {
-  return runInNewContext(gameSource + '\n' + driver, {
+  return runInNewContext(gameSource + '\n' + controls + '\n' + driver, {
     ...optimization, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
     document: { ...element, body: { classList: { toggle() {} } }, querySelector() { return element; } },
     window: { addEventListener() {} }, ...bindings,
@@ -24,6 +30,10 @@ function runGame(driver, bindings = {}) {
 
 export function verifyEncounterGeneration() {
   return runGame(String.raw`
+    assert.equal(targetWinRate(1), 0.10);
+    assert.ok(Math.abs(targetWinRate(14) - 0.022) < 1e-9);
+    assert.equal(targetWinRate(15), 0.02);
+    assert.equal(targetWinRate(200), 0.02);
     const builds = [
       { stats: { physical: 8, magic: 4, guard: 5 }, runes: [initialRunes[2], initialRunes[4], ...rewards.slice(-3), recipes[0].rune] },
       { stats: { physical: 28, magic: 4, pierce: 24 }, runes: initialRunes.filter(rune => rune.type !== 'magic').concat(rewards.slice(0, 2)) },
@@ -101,6 +111,9 @@ export function verifyCampInventory() {
     gear = equipFromBackpack(gear, starter.id, 0);
     assert.equal(gear.backpack[0], spare);
     const crusher = recipes.find(recipe => recipe.rune.id === 'crusher');
+    const noSpare = { ...gear, runes: [spare, ...state.runes.slice(0, 5)], backpack: [] };
+    assert.ok(recipeAvailable(crusher, noSpare.runes));
+    assert.equal(forgeInCamp(noSpare, crusher), noSpare);
     gear = forgeInCamp(gear, crusher);
     assert.equal(gear.runes[0], crusher.rune);
     assert.equal(gear.runes.length, MAX_RUNES);
@@ -133,7 +146,7 @@ export function verifyCampInventory() {
     assert.ok(!gear.backpack.includes(last));
 
     for (let fight = 0; fight < 3; fight++) {
-      actions['apply-plan']();
+      selectPlannedRunes();
       resolveFight();
       assert.ok(state.last.won);
       advance();
@@ -156,7 +169,7 @@ export function verifyCampInventory() {
     assert.equal(state.runes[empty], incoming);
     assert.ok(state.backpack.includes(stored));
     for (let fight = 0; fight < 3; fight++) {
-      actions['apply-plan']();
+      selectPlannedRunes();
       resolveFight();
       advance();
     }
@@ -180,7 +193,7 @@ export function verifyBastionProgression() {
 
     function clearSector() {
       for (let fight = 0; fight < 3; fight++) {
-        actions['apply-plan']();
+        selectPlannedRunes();
         resolveFight();
         assert.ok(state.last.won);
         advance();
@@ -253,7 +266,7 @@ export function verifyDraftAndDrops() {
     const seen = new Set();
     for (let sector = 1; sector <= 10; sector++) {
       for (let room = 0; room < 3; room++) {
-        actions['apply-plan']();
+        selectPlannedRunes();
         resolveFight();
         assert.ok(state.last.won);
         advance();
@@ -271,6 +284,50 @@ export function verifyDraftAndDrops() {
     assert.equal(state.offers.length, 0);
     assert.equal(state.sector, 11);
     seen.size;
+  `);
+}
+
+export function verifyHintsOnlyDuringTutorial() {
+  return runGame(String.raw`
+    reset(12345);
+    frontScreen = null;
+    const needle = rewards.find(rune => rune.id === 'needle');
+    state.draftChoices = [needle, ...initialRunes.slice(0, 5)];
+    state.draftChoices.forEach(rune => actions['draft-pick'](rune.id));
+    startRun();
+    actions.rune(needle.id);
+    render();
+    assert.match(app.innerHTML, /data-action="fight"/);
+    assert.ok(app.innerHTML.includes(runePrimary(needle)));
+    assert.doesNotMatch(app.innerHTML, /Прогноз|План Беллмана|победных раскладок|Угроза|resistance-effects/);
+    actions['apply-plan']();
+    actions['apply-local']();
+    assert.equal(selection().map(rune => rune.id).join(), needle.id);
+    actions.fight();
+    render();
+    assert.match(app.innerHTML, /Ход боя/);
+    assert.match(app.innerHTML, /Повтор боя/);
+    assert.doesNotMatch(app.innerHTML, /Разбор решений|Мин\. потери|План Беллмана/);
+
+    startTutorial();
+    setTutorialStep('forecast');
+    actions.rune(needle.id);
+    render();
+    assert.match(app.innerHTML, /Урон за удар/);
+    assert.match(app.innerHTML, /resistance-effects/);
+    setTutorialStep('search');
+    render();
+    assert.match(app.innerHTML, /Ветви и границы/);
+    assert.match(app.innerHTML, /План Беллмана/);
+    actions['apply-local']();
+    assert.equal(selection().map(rune => rune.id).join(), currentSearch().best.runes.map(rune => rune.id).join());
+    actions['apply-plan']();
+    assert.equal(selection().map(rune => rune.id).join(), currentPlan().best.runes.map(rune => rune.id).join());
+    leaveTutorial();
+    render();
+    assert.match(app.innerHTML, /Ход боя/);
+    assert.doesNotMatch(app.innerHTML, /План Беллмана|Прогноз/);
+    true;
   `);
 }
 
@@ -584,7 +641,7 @@ export function simulateCampaigns(count = 24, cap = 18, adaptive = true) {
           const local = findLoadout(availableRunes(), hero(), currentEnemy(), state.energy).best;
           state.selected = new Set(local.runes.map(rune => rune.id));
         } else {
-          actions['apply-plan']();
+          selectPlannedRunes();
         }
         assert.ok(state.selected.size <= RUNE_SLOTS);
         for (const rune of selection()) {
@@ -627,4 +684,231 @@ export function simulateCampaigns(count = 24, cap = 18, adaptive = true) {
     });
   `;
   return runGame(driver, { count, cap, adaptive, scenarios });
+}
+
+// Compare strategies on identical drafts. Keep all rewards in the backpack
+// so future enemy rosters and the reward policy do not favour a strategy.
+export function compareDecisions(count, cap, firstSeed = 0) {
+  return runGame(String.raw`
+    function pickRandomPair(seed, fight) {
+      const items = availableRunes();
+      const options = [[]];
+      for (const [index, item] of items.entries()) {
+        if (item.cost <= state.energy) options.push([item]);
+        for (const other of items.slice(index + 1)) {
+          if (item.cost + other.cost <= state.energy) options.push([item, other]);
+        }
+      }
+      return shuffled(options, seed ^ Math.imul(fight + 1, 0x55eba3c1)).sort((a, b) => b.length - a.length)[0];
+    }
+    const strategies = {
+      'Случайная пара': pickRandomPair,
+      'Лучший бой': () => findLoadout(availableRunes(), hero(), currentEnemy(), state.energy).best.runes,
+      'План секции': () => currentPlan().best.runes,
+    };
+    const passed = Array.from({ length: cap }, (_, i) => ({ 'Секция': i + 1 }));
+    for (const [name, pick] of Object.entries(strategies)) {
+      for (const row of passed) row[name] = 0;
+      for (let seed = firstSeed; seed < firstSeed + count; seed++) {
+        reset(seed);
+        for (const rune of state.draftChoices.slice(0, MAX_RUNES)) actions['draft-pick'](rune.id);
+        startRun();
+        for (let fight = 0; fight < cap * 3; fight++) {
+          for (const rune of pick(seed, fight)) actions.rune(rune.id);
+          resolveFight();
+          if (!state.last.won) break;
+          advance();
+          if (state.screen !== 'reward') continue;
+          passed[state.sector - 1][name]++;
+          if (state.sector === cap) break;
+          actions['stat-pick']('strength');
+          if (state.offers.length) actions['reward-pick'](state.offers[0].id);
+          nextSector();
+        }
+      }
+    }
+    passed;
+  `, { count, cap, firstSeed });
+}
+
+export function verifyTrainingScenarios() {
+  return runGame(String.raw`
+    reset(12);
+    frontScreen = null;
+    state.draftChoices.slice(0, MAX_RUNES).forEach(rune => actions['draft-pick'](rune.id));
+    startRun();
+    actions.rune(state.runes[0].id);
+    const before = state;
+    const snapshot = () => JSON.stringify(state, (_, value) => value instanceof Set ? [...value] : value);
+    const saved = snapshot();
+    actions.lesson('practice');
+    assert.equal(state.lesson, undefined);
+
+    startTutorial();
+    setTutorialStep('forecast');
+    const forecast = forecastPanel(previewFight(hero(), currentEnemy(), []));
+    assert.match(forecast, /Ударов до поражения<\/dt><dd>4/);
+    assert.match(forecast, /Потери здоровья<\/dt><dd>28 HP/);
+    assert.ok(currentSearch().trace.some(step => step.cost > state.limit && !step.bound));
+    assert.ok(currentSearch().trace.some(step => step.bound && step.note.includes('отсечена')));
+    actions.rune('needle');
+    actions.lesson('example');
+    const demo = state.lesson;
+    const plan = planRoute({ ...demo, countRoutes: true });
+    const local = findLoadout(demo.runes, demo.hero, demo.enemies[0], demo.energy).best;
+    const option = openingFor(plan, local.runes);
+    assert.equal(itemList(local.runes), 'Выпад + Зубчатый клинок');
+    assert.equal(itemList(plan.best.runes), 'Тлеющий уголь + Выпад');
+    assert.deepEqual([option.loss, option.hp, option.completions, option.totalContinuations], [0, 17, 27, 63]);
+    assert.deepEqual([plan.best.loss, plan.best.hp, plan.best.completions, plan.best.totalContinuations], [7, 18, 30, 63]);
+    assert.equal(plan.best.steps[1].rounds, 1);
+    actions['example-pick']('local');
+    render();
+    assert.match(app.innerHTML, /18 HP вместо 17/);
+
+    actions.lesson('practice');
+    const lesson = state.lesson;
+    const pick = actions['practice-item'];
+    const room = actions['practice-room'];
+    pick('spark');
+    room(1);
+    pick('spark');
+    assert.equal(lesson.assignments[1].length, 0);
+    pick('arc');
+    pick('seal');
+    pick('mail');
+    assert.equal(lesson.assignments[1].length, RUNE_SLOTS);
+    room(2);
+    pick('heavy');
+    pick('rift');
+    assert.equal(lesson.assignments[2].length, 1);
+    room(1);
+    pick('seal');
+    room(2);
+    pick('heavy');
+    pick('rift');
+    pick('heavy');
+    assert.equal(loadoutCost(lesson.assignments.flat()), lesson.energy);
+    actions.lesson('trial');
+    assert.deepEqual([...state.selected], ['needle']);
+    actions.lesson('practice');
+    assert.equal(state.lesson, lesson);
+    const fixed = JSON.stringify(lesson.assignments);
+    for (let index = 0; index < 3; index++) {
+      render();
+      assert.doesNotMatch(app.innerHTML, /План Беллмана|продолжений|Прогноз|apply-plan/);
+      actions['practice-play']();
+      room(0);
+      pick('heavy');
+      assert.equal(JSON.stringify(lesson.assignments), fixed);
+    }
+    actions['practice-play']();
+    assert.equal(lesson.steps.length, 3);
+    assert.equal(lesson.result.hp, 16);
+    assert.equal(lesson.result.energy, 0);
+    render();
+    assert.match(app.innerHTML, /достиг лучшего результата/);
+    assert.match(app.innerHTML, /30 из 105/);
+    actions['practice-retry']();
+    actions['practice-play']();
+    assert.equal(state.lesson.result.hp, 0);
+    assert.equal(state.lesson.steps.length, 1);
+    assert.equal(state.lesson.result.opening.completions, 0);
+    render();
+    assert.match(app.innerHTML, /Поражение/);
+    assert.match(app.innerHTML, /План Беллмана/);
+    leaveTutorial();
+    assert.equal(before, state);
+    assert.equal(snapshot(), saved);
+    render();
+    assert.doesNotMatch(app.innerHTML, /практика|Беллмана|продолжений|Прогноз|apply-plan/i);
+    true;
+  `);
+}
+
+export function verifyDefeatReview() {
+  return runGame(String.raw`
+    frontScreen = null;
+    function begin() {
+      reset(12);
+      state.draftChoices.slice(0, MAX_RUNES).forEach(item => actions['draft-pick'](item.id));
+      startRun();
+    }
+    function fight(...items) {
+      items.forEach(id => actions.rune(id));
+      resolveFight();
+      render(null, true);
+      actions.review();
+      assert.equal(state.screen, 'result');
+      assert.doesNotMatch(app.innerHTML, /data-action="review"/);
+      render();
+      if (state.last.won) {
+        actions.review();
+        assert.equal(state.screen, 'result');
+        assert.doesNotMatch(app.innerHTML, /Разбор решений|План Беллмана/);
+        advance();
+      } else {
+        assert.match(app.innerHTML, /Разбор решений/);
+        actions.review();
+        render();
+        assert.match(app.innerHTML, /План Беллмана/);
+      }
+    }
+    begin();
+    fight('ash', 'needle');
+    fight('glass-dagger', 'heavy');
+    fight();
+    // First move is suboptimal but winnable. The second wins without
+    // losing HP, yet leaves the third opponent impossible to beat.
+    const { sectorLog, review } = state;
+    assert.equal(review.index, 1);
+    assert.equal(review.alternatives, 14);
+    assert.equal(sectorLog.steps[1].loss, 0);
+    assert.ok(review.differs);
+    assert.equal(review.rescue[0], sectorLog.steps[0]);
+    assert.equal(review.rescue[1].runes.map(r => r.id).join(), 'glass-dagger,bark');
+    assert.equal(review.rescue[2].runes.map(r => r.id).join(), 'heavy,rift');
+    assert.match(app.innerHTML, /сохранил бы «Тяжёлый удар» для третьего боя/);
+    assert.match(app.innerHTML, /21 HP/);
+    actions['review-plan']();
+    render();
+    assert.match(app.innerHTML, /План Беллмана с начала секции/);
+    assert.match(app.innerHTML, /22 HP/);
+    actions['close-review']();
+    assert.equal(state.screen, 'result');
+    assert.equal(state.health, 0);
+    assert.equal(state.cleared, 2);
+    assert.equal(state.last.replay, sectorLog.steps[2].replay);
+    actions.retry();
+    assert.equal(state.seed, 12);
+    assert.equal(state.review, undefined);
+    assert.equal(state.sectorLog, undefined);
+
+    begin();
+    fight();
+    assert.equal(state.review.index, 0);
+    assert.equal(state.review.differs, false);
+    assert.equal(state.sectorLog.steps[0].loss, 28);
+    begin();
+    fight('ash', 'bark');
+    fight('glass-dagger', 'needle');
+    fight();
+    assert.equal(state.review.index, 2);
+    assert.equal(state.review.differs, false);
+
+    begin();
+    for (let i = 0; i < 3; i++) fight(...currentPlan().best.runes.map(r => r.id));
+    actions['stat-pick']('strength');
+    actions['reward-pick'](state.offers[0].id);
+    nextSector();
+    assert.equal(state.sectorLog.steps.length, 0);
+    assert.equal(state.sectorLog.health, state.health);
+    assert.equal(state.sectorLog.energy, 13);
+    assert.equal(state.sectorLog.hero.maxHp, 34);
+    while (state.screen === 'prepare') fight();
+    assert.equal(state.screen, 'review');
+    assert.match(app.innerHTML, /Секция 2/);
+    assert.equal(state.sectorLog.steps.length, state.room + 1);
+    true;
+  `);
 }
