@@ -28,7 +28,7 @@ createServer(async (request, response) => {
   }
   try {
     const [file, type] = entry;
-    const contents = await readFile(new URL('./dist/' + file, import.meta.url));
+    const contents = await readFile(new URL('./src/' + file, import.meta.url));
     response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     response.end(request.method === 'HEAD' ? undefined : contents);
   } catch {

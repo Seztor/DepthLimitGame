@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
-import * as optimization from '../dist/optimization.mjs';
+import * as optimization from '../src/optimization.mjs';
 
 // Run the same battle, reward and forging transitions as the browser.
-const gameSource = readFileSync(new URL('../dist/game.mjs', import.meta.url), 'utf8').replace(/^import[^\n]*\n/gm, '');
+const gameSource = readFileSync(new URL('../src/game.mjs', import.meta.url), 'utf8').replace(/^import[^\n]*\n/gm, '');
 
 const element = {
   innerHTML: '',

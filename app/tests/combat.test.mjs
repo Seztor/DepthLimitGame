@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../dist/optimization.mjs';
+import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../src/optimization.mjs';
 import { verifyBastionProgression, verifyCampInventory, verifyDefeatReview, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyHintsOnlyDuringTutorial, verifyIconsAndHelp, verifyItemBalance, verifyTrainingScenarios, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };

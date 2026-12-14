@@ -23,30 +23,22 @@
 ```bash
 git clone https://github.com/Seztor/DepthLimitGame.git
 cd DepthLimitGame
-node server.mjs
+node app/server.mjs
 ```
 
 Откройте [localhost:4173](http://localhost:4173/) в браузере. Чтобы остановить сервер, нажмите `Ctrl+C` в терминале.
 
-<details>
-<summary>Проверка игры и баланса</summary>
-
-Выполните команды из корня проекта.
-
-- `node --test tests/combat.test.mjs` проверяет бои, алгоритмы, обучение и разбор решений.
-- `node tests/balance.mjs --compare` сравнивает три стратегии на одних и тех же 500 стартовых подборках, как в мини-ГДД.
-
-</details>
-
 ## Материалы проекта
 
-- [Мини-ГДД (DOCX)](./DepthLimit-GDD.docx)
-- [Презентация с интерактивной демонстрацией (PPTX)](./DepthLimit-Presentation.pptx)
+- [Запуск и проверка игры](./app/README.md)
+- [Спецификация игры](./docs/game/spec.md)
+- [Мини-ГДД (DOCX)](./docs/game/DepthLimit-GDD.docx)
+- [Презентация с интерактивной демонстрацией (PPTX)](./docs/game/DepthLimit-Presentation.pptx)
 
 Для демонстрации запустите показ слайдов в PowerPoint. На втором слайде нажмите на название набора, чтобы увидеть результат. Можно выбрать оба набора по очереди и сравнить их.
 
 ## Источники ассетов
 
-Все игровые ассеты мы сгенерировали с помощью [ChatGPT](https://chatgpt.com/) от OpenAI. Музыку и звуковые эффекты игра [синтезирует в браузере](./dist/audio.mjs) через Web Audio API.
+Все игровые ассеты мы сгенерировали с помощью [ChatGPT](https://chatgpt.com/) от OpenAI. Музыку и звуковые эффекты игра [синтезирует в браузере](./app/src/audio.mjs) через Web Audio API.
 
 **Авторы** — Авдиенко Данила Андреевич и Говоров Павел Игоревич
