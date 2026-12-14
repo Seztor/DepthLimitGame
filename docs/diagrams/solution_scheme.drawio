@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <mxfile host="app.diagrams.net" type="device" compressed="false">
-  <diagram name="Решение задачи" id="section">
+  <diagram name="1. Общая схема" id="section">
     <mxGraphModel dx="827" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0" background="#FFFFFF">
       <root>
         <mxCell id="0"/>
@@ -23,7 +23,7 @@
         <mxCell id="budget" value="Хватает заряда?" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rhombus;perimeter=rhombusPerimeter;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="138" y="330" width="418" height="84" as="geometry"/>
         </mxCell>
-        <mxCell id="bellman" value="&lt;b&gt;Метод Беллмана&lt;/b&gt;&lt;br&gt;Рассчитать первый бой и найти&lt;br&gt;лучшее продолжение" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=process;fixedSize=1;size=19;rounded=0;" vertex="1" parent="1">
+        <mxCell id="bellman" value="&lt;b&gt;Метод Беллмана (схема 3)&lt;/b&gt;&lt;br&gt;Рассчитать первый бой и найти&lt;br&gt;лучшее продолжение" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=process;fixedSize=1;size=19;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="103" y="448" width="488" height="82" as="geometry"/>
         </mxCell>
         <mxCell id="save" value="Сохранить план, число побед,&lt;br&gt;остаток здоровья и заряда" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
@@ -38,7 +38,7 @@
         <mxCell id="best" value="Выбрать лучший план секции" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="103" y="770" width="488" height="48" as="geometry"/>
         </mxCell>
-        <mxCell id="branch-bound" value="&lt;b&gt;Метод ветвей и границ&lt;/b&gt;&lt;br&gt;Найти лучший набор предметов&lt;br&gt;для первого боя" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=process;fixedSize=1;size=19;rounded=0;" vertex="1" parent="1">
+        <mxCell id="branch-bound" value="&lt;b&gt;Метод ветвей и границ (схема 2)&lt;/b&gt;&lt;br&gt;Найти лучший набор предметов&lt;br&gt;для первого боя" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=process;fixedSize=1;size=19;rounded=0;" vertex="1" parent="1">
           <mxGeometry x="103" y="840" width="488" height="82" as="geometry"/>
         </mxCell>
         <mxCell id="match" value="Найти сохранённый план, который&lt;br&gt;начинается с этого набора" style="whiteSpace=wrap;html=1;align=center;verticalAlign=middle;spacing=0;fontFamily=Arial;fontColor=#15191E;fontSize=20;strokeColor=#15191E;strokeWidth=1.8;fillColor=#FFFFFF;shadow=0;shape=rectangle;rounded=0;" vertex="1" parent="1">
