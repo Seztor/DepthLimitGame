@@ -1,7 +1,7 @@
 import { combinedPiercing, effectiveResistance, solveOptimization, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
 import { buildLessonReport, compareOutcome, verifyPracticeReport } from './lesson-report.mjs';
 import { initAudio, playBattleSound, setBattleMix } from './audio.mjs';
-import practiceScenarioData from '../data/practice-scenario.json' with { type: 'json' };
+import practiceScenarioData from './data/practice-scenario.json' with { type: 'json' };
 
 const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.10;
