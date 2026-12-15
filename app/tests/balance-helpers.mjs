@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
+import * as reporting from '../src/lesson-report.mjs';
 import * as optimization from '../src/optimization.mjs';
 
 // Run the same battle, reward and forging transitions as the browser.
@@ -22,7 +23,7 @@ function selectPlannedRunes() {
 
 function runGame(driver, bindings = {}) {
   return runInNewContext(gameSource + '\n' + controls + '\n' + driver, {
-    ...optimization, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
+    ...optimization, ...reporting, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
     document: { ...element, body: { classList: { toggle() {} } }, querySelector() { return element; } },
     window: { addEventListener() {} }, ...bindings,
   });
@@ -911,4 +912,11 @@ export function verifyDefeatReview() {
     assert.equal(state.sectorLog.steps.length, state.room + 1);
     true;
   `);
+}
+
+export function lessonFixture(mode = 'example') {
+  return JSON.parse(runGame(`
+    startTutorial();
+    JSON.stringify(createLesson(mode));
+  `, { mode }));
 }

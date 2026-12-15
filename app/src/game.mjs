@@ -1,4 +1,5 @@
 import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
+import { buildLessonReport, compareOutcome, verifyPracticeReport } from './lesson-report.mjs';
 import { initAudio, playBattleSound, setBattleMix } from './audio.mjs';
 
 const MAX_RUNES = 6;
@@ -1203,7 +1204,7 @@ function createLesson(mode) {
   });
   const runes = ids.map(id => runePool.find(item => item.id === id));
   return {
-    mode, hero: hero(), health: 28, energy: 12, enemies, runes, backpack: [],
+    mode, seed: 0, hero: hero(), health: 28, energy: 12, enemies, runes, backpack: [],
     assignments: enemies.map(() => []), room: 0, steps: [], choice: null,
   };
 }
@@ -1239,6 +1240,9 @@ function playPracticeFight() {
     const opening = openingFor(plan, lesson.assignments[0]);
     const wins = lesson.steps.length - Number(hp === 0);
     lesson.result = { best: plan.best, opening, wins, hp, energy: lesson.steps.at(-1).energy };
+    if (!lesson.record || compareOutcome(lesson.result, lesson.record) < 0) {
+      lesson.record = { wins, hp, energy: lesson.result.energy };
+    }
   }
 }
 
@@ -1385,11 +1389,33 @@ function examplePanel(lesson) {
     </div>
     <div class="lesson-footer"><p>С клинком и Солнечным камнем герой побеждает стража за один удар. Потеря ${best.loss} HP в начале экономит ${first.steps[1].loss} HP во втором бою. В итоге остаётся ${best.hp} HP вместо ${first.hp}.</p>
       <button class="button outline" data-action="example-pick" data-value="">Сравнить ещё раз</button>
-      <button class="button primary" data-action="lesson" data-value="practice">К практике →</button></div>`;
+      <div><button class="button outline" data-action="lesson-report">Скачать журнал расчёта</button>
+      <button class="button primary" data-action="lesson" data-value="practice">К практике →</button></div></div>`;
 }
 
 function lessonStats(lesson, remaining) {
   return `<p class="metric-row">${chip('health', lesson.health + ' HP')}${chip('physical-damage', lesson.hero.physical + ' физ.')}${chip('magic-damage', lesson.hero.magic + ' маг.')}<strong class="warm">Свободно ${chargeAmount(remaining + ' / ' + lesson.energy)}</strong></p>`;
+}
+
+function reportDownload(lesson) {
+  const assignments = lesson.mode === 'practice'
+    ? lesson.assignments.map(items => items.map(item => item.id)) : null;
+  const report = buildLessonReport(lesson, assignments);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = lesson.mode === 'practice' ? 'practice-0.json' : 'section-example.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function practiceVerification() {
+  return `<details class="panel panel-pad">
+    <summary>Проверить отчёт практики</summary>
+    <p>Выбери JSON из этого учебного сценария. Игра повторно рассчитает исход по назначениям предметов.</p>
+    <input type="file" id="practice-report" accept=".json,application/json" aria-label="Файл отчёта практики">
+    <p id="practice-verdict" role="status"></p>
+  </details>`;
 }
 
 function practicePanel(lesson) {
@@ -1407,7 +1433,10 @@ function practicePanel(lesson) {
         ${planBreakdown(lesson, 'План Беллмана', best.steps, { opening: best })}
       </div>
       <div class="lesson-footer"><p>Доля продолжений показывает, сколько допустимых планов на оставшиеся бои ведут к победе при выбранном первом ходе.</p>
-        <button class="button primary" data-action="practice-retry">Попробовать ещё раз</button></div>`;
+        <div><button class="button outline" data-action="lesson-report">Скачать отчёт попытки</button>
+        <button class="button primary" data-action="practice-retry">Попробовать ещё раз</button></div></div>
+      <p class="lesson-intro">Лучший результат за сеанс — ${lesson.record.wins} из 3 побед, ${lesson.record.hp} HP, ${lesson.record.energy} заряда. Эталон — ${best.wins} из 3 побед, ${best.hp} HP, ${best.energy} заряда.</p>
+      ${practiceVerification()}`;
   }
   if (lesson.steps.length) {
     const last = lesson.steps.at(-1);
@@ -1438,7 +1467,8 @@ function practicePanel(lesson) {
       }).join('')}</div>
       <div class="lesson-footer"><p>Без предметов герой атакует сам. После начала боя изменить план нельзя.</p>
         <button class="button primary" data-action="practice-play">Зафиксировать план и начать бой</button></div>
-    </section>`;
+    </section>
+    ${practiceVerification()}`;
 }
 
 function lessonPanel(lesson) {
@@ -1706,7 +1736,9 @@ const actions = {
   'practice-item': practiceItem,
   'practice-play': playPracticeFight,
   'practice-retry'() {
-    if (state.lesson?.result) state.lesson = state.lessons.practice = createLesson('practice');
+    if (!state.lesson?.result) return;
+    const record = state.lesson.record;
+    state.lesson = state.lessons.practice = { ...createLesson('practice'), record };
   },
   'leave-tutorial': leaveTutorial,
   'tutorial-next': tutorialNext,
@@ -1822,11 +1854,33 @@ const actions = {
   'next-sector': nextSector,
 };
 
+app.addEventListener('change', async event => {
+  if (event.target.id !== 'practice-report' || state.lesson?.mode !== 'practice') return;
+  const output = app.querySelector('#practice-verdict');
+  const file = event.target.files[0];
+  if (!file) return;
+  output.textContent = '';
+  try {
+    if (file.size > 256_000) throw new Error('Файл отчёта слишком большой.');
+    const parsed = JSON.parse(await file.text());
+    if (event.target.files[0] !== file || !output.isConnected) return;
+    const result = verifyPracticeReport(state.lesson, parsed);
+    output.textContent = `Проверено. ${result.wins} из 3 побед, ${result.hp} HP, ${result.energy} заряда.`;
+  } catch (error) {
+    if (event.target.files[0] !== file || !output.isConnected) return;
+    output.textContent = error instanceof SyntaxError ? 'Файл должен содержать корректный JSON.' : error.message;
+  }
+});
+
 app.addEventListener('click', event => {
   const target = event.target.closest('button[data-action]');
   if (!target || target.disabled || target.getAttribute('aria-disabled') === 'true') return;
   if (suppressCampClick && target.matches('[data-camp-zone]')) return;
   const action = target.dataset.action;
+  if (action === 'lesson-report') {
+    reportDownload(state.lesson);
+    return;
+  }
   if (action === 'skip-replay') {
     finishReplay();
     return;

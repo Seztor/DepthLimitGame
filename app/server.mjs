@@ -8,6 +8,8 @@ const files = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/audio.mjs', ['audio.mjs', 'text/javascript; charset=utf-8']],
   ['/game.mjs', ['game.mjs', 'text/javascript; charset=utf-8']],
+  ['/model.mjs', ['model.mjs', 'text/javascript; charset=utf-8']],
+  ['/lesson-report.mjs', ['lesson-report.mjs', 'text/javascript; charset=utf-8']],
   ['/optimization.mjs', ['optimization.mjs', 'text/javascript; charset=utf-8']],
   ['/title-cover.jpg', ['title-cover.jpg', 'image/jpeg']],
   ['/monsters.png', ['monsters.png', 'image/png']],
