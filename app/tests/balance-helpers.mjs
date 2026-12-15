@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import * as reporting from '../src/lesson-report.mjs';
 import * as optimization from '../src/optimization.mjs';
+import practiceScenarioData from '../data/practice-scenario.json' with { type: 'json' };
 
 // Run the same battle, reward and forging transitions as the browser.
 const gameSource = readFileSync(new URL('../src/game.mjs', import.meta.url), 'utf8').replace(/^import[^\n]*\n/gm, '');
@@ -23,7 +24,7 @@ function selectPlannedRunes() {
 
 function runGame(driver, bindings = {}) {
   return runInNewContext(gameSource + '\n' + controls + '\n' + driver, {
-    ...optimization, ...reporting, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
+    ...optimization, ...reporting, practiceScenarioData, initAudio() {}, setBattleMix() {}, playBattleSound() {}, assert, crypto,
     document: { ...element, body: { classList: { toggle() {} } }, querySelector() { return element; } },
     window: { addEventListener() {} }, ...bindings,
   });
@@ -914,9 +915,9 @@ export function verifyDefeatReview() {
   `);
 }
 
-export function lessonFixture(mode = 'example') {
+export function lessonFixture(mode = 'example', settings = {}) {
   return JSON.parse(runGame(`
     startTutorial();
-    JSON.stringify(createLesson(mode));
-  `, { mode }));
+    JSON.stringify(createLesson(mode, settings));
+  `, { mode, settings }));
 }

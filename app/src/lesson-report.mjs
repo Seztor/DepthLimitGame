@@ -1,6 +1,6 @@
-import { findLoadout, planRoute, previewFight, RUNE_SLOTS } from './optimization.mjs';
+import { solveOptimization, previewFight, RUNE_SLOTS } from './optimization.mjs';
 
-export const SCENARIO_VERSION = 1;
+export const SCENARIO_VERSION = 2;
 
 export function compareOutcome(a, b) {
   return b.wins - a.wins || b.hp - a.hp || b.energy - a.energy;
@@ -60,14 +60,17 @@ export function buildLessonReport(scenario, assignments) {
   const started = performance.now();
   const actual = assignments ? evaluateAssignments(scenario, assignments) : null;
   const { hero, enemies, runes, energy } = scenario;
-  const local = findLoadout(runes, hero, enemies[0], energy, false, true);
-  const route = planRoute({ ...scenario, countRoutes: true });
+  const local = solveOptimization({
+    method: 'branches-and-bounds', input: { runes, hero, enemy: enemies[0], limit: energy, record: true },
+  });
+  const route = solveOptimization({ method: 'bellman', input: { ...scenario, countRoutes: true } });
   const fixed = route.openings.find(option =>
     option.runes.length === local.best.runes.length && local.best.runes.every(item => option.runes.includes(item)));
   const asIds = steps => enemies.map((_, i) => steps[i]?.runes.map(item => item.id) ?? []);
   return {
     version: SCENARIO_VERSION,
     scenario: scenario.mode,
+    scenarioId: scenario.scenarioId ?? scenario.mode,
     seed: scenario.seed,
     input: { hero, enemies, runes, health: scenario.health, energy },
     ...(actual && { assignments, actual }),
@@ -82,6 +85,7 @@ export function buildLessonReport(scenario, assignments) {
 
 export function verifyPracticeReport(scenario, report) {
   if (!report || report.version !== SCENARIO_VERSION || report.scenario !== 'practice' ||
+      report.scenarioId !== scenario.scenarioId ||
       report.seed !== scenario.seed || !report.actual) {
     throw new Error('Нужен отчёт из режима «Практика» для этого сценария и версии.');
   }

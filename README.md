@@ -51,7 +51,7 @@ node app/server.mjs
 ## Проектирование информационных систем
 
 - [Дизайн-документ с требованиями, диаграммами и трассируемостью](./docs/design/design-document.md)
-- [Чёрно-белый отчёт для печати, 24 страницы A4](./docs/design/design-document.pdf)
+- [Отчёт по ГОСТ для печати, текст и диаграммы чёрно-белые, игровые снимки цветные](./docs/design/design-document.pdf)
 
 Обе дисциплины ведутся в [одном репозитории](https://github.com/Seztor/DepthLimitGame).
 

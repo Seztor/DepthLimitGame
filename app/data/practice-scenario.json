@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "seed": 0,
+  "scenarioId": "practice-v1",
+  "roster": ["golem", "hound", "wraith"],
+  "runes": ["heavy", "spark", "rift", "seal", "arc", "mail"],
+  "threat": 150,
+  "health": 28,
+  "energy": 12,
+  "healthLimit": 28,
+  "energyLimit": 12
+}

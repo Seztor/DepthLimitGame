@@ -1,6 +1,16 @@
 import { RUNE_SLOTS, noEffects, runeEffects, addEffects, combinedPiercing, combatImpact, loadoutEffects, previewFight } from './model.mjs';
 export * from './model.mjs';
 
+// Единая точка вызова методов для игры и отчётов.
+export function solveOptimization({ method, input }) {
+  if (method === 'branches-and-bounds') {
+    const { runes, hero, enemy, limit, exact = false, record = false } = input;
+    return findLoadout(runes, hero, enemy, limit, exact, record);
+  }
+  if (method === 'bellman') return planRoute(input);
+  throw new Error('Неизвестный метод оптимизации.');
+}
+
 function compareLoadouts(a, b) {
   return a.loss - b.loss || a.rounds - b.rounds || a.cost - b.cost || b.damage - a.damage;
 }

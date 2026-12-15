@@ -11,6 +11,7 @@ const files = new Map([
   ['/model.mjs', ['model.mjs', 'text/javascript; charset=utf-8']],
   ['/lesson-report.mjs', ['lesson-report.mjs', 'text/javascript; charset=utf-8']],
   ['/optimization.mjs', ['optimization.mjs', 'text/javascript; charset=utf-8']],
+  ['/data/practice-scenario.json', ['./data/practice-scenario.json', 'application/json; charset=utf-8']],
   ['/title-cover.jpg', ['title-cover.jpg', 'image/jpeg']],
   ['/monsters.png', ['monsters.png', 'image/png']],
   ['/monsters-extra.png', ['monsters-extra.png', 'image/png']],
@@ -30,7 +31,7 @@ createServer(async (request, response) => {
   }
   try {
     const [file, type] = entry;
-    const contents = await readFile(new URL('./src/' + file, import.meta.url));
+    const contents = await readFile(new URL(file.startsWith('./') ? file : './src/' + file, import.meta.url));
     response.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     response.end(request.method === 'HEAD' ? undefined : contents);
   } catch {

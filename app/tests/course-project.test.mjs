@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonFixture } from './balance-helpers.mjs';
-import { findLoadout, planRoute, previewFight } from '../src/optimization.mjs';
+import { findLoadout, planRoute, previewFight, solveOptimization } from '../src/optimization.mjs';
 import { buildLessonReport, compareOutcome, evaluateAssignments, verifyPracticeReport } from '../src/lesson-report.mjs';
 
 const example = lessonFixture();
@@ -14,6 +14,22 @@ test('Два плана учебной секции совпадают с руч
   assert.deepEqual(report.iterations, { branchNodes: 29, bellmanTransitions: 943 });
   assert.equal(report.feasible, true);
   assert.throws(() => buildLessonReport({ ...example, energy: -1 }), /недопустимы/);
+});
+
+test('Оба метода доступны через общий интерфейс, а параметры практики задаются сценарием', () => {
+  const practice = lessonFixture('practice', { health: 17, energy: 8 });
+  assert.equal(practice.health, 17);
+  assert.equal(practice.energy, 8);
+  assert.equal(practice.scenarioId, 'practice-v1-h17-e8');
+  assert.equal(practice.enemies[0].name, 'Каменный голем');
+  assert.equal(practice.runes.length, 6);
+  assert.equal(lessonFixture('practice').scenarioId, 'practice-v1-h28-e12');
+  const { runes, hero, enemies, energy, health } = example;
+  assert.equal(solveOptimization({ method: 'branches-and-bounds', input: { runes, hero, enemy: enemies[0], limit: energy } }).best.loss,
+    findLoadout(runes, hero, enemies[0], energy).best.loss);
+  assert.equal(solveOptimization({ method: 'bellman', input: { hero, enemies, runes, energy, health } }).best.hp,
+    planRoute({ hero, enemies, runes, energy, health }).best.hp);
+  assert.throws(() => solveOptimization({ method: 'unknown', input: {} }), /Неизвестный метод/);
 });
 
 test('Перебор проверяет локальный набор и максимум Беллмана независимо от дерева поиска', () => {
@@ -54,6 +70,7 @@ test('Отчёт практики пересчитывается, повтор, 
   assert.deepEqual([report.actual.wins, report.actual.hp, report.actual.energy], [3, 16, 0]);
   assert.throws(() => verifyPracticeReport(scenario, { ...report, actual: { ...report.actual, hp: 99 } }), /расходится/);
   assert.throws(() => verifyPracticeReport(scenario, { ...report, seed: 1 }), /сценария/);
+  assert.throws(() => verifyPracticeReport(lessonFixture('practice', { health: 17, energy: 8 }), report), /сценария/);
   assert.throws(() => evaluateAssignments(scenario, [['spark'], ['spark'], []]), /повторный/);
   assert.throws(() => evaluateAssignments(scenario, [['spark', 'arc'], ['heavy', 'rift'], ['seal', 'mail']]), /заряда/);
 });

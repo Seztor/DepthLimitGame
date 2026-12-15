@@ -1,9 +1,18 @@
-import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
+import { combinedPiercing, effectiveResistance, solveOptimization, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
 import { buildLessonReport, compareOutcome, verifyPracticeReport } from './lesson-report.mjs';
 import { initAudio, playBattleSound, setBattleMix } from './audio.mjs';
+import practiceScenarioData from '../data/practice-scenario.json' with { type: 'json' };
 
 const MAX_RUNES = 6;
 const INITIAL_WIN_RATE = 0.10;
+
+function solveLoadout(runes, hero, enemy, limit, exact = false, record = false) {
+  return solveOptimization({ method: 'branches-and-bounds', input: { runes, hero, enemy, limit, exact, record } });
+}
+
+function solveRoute(input) {
+  return solveOptimization({ method: 'bellman', input });
+}
 
 const initialRunes = [
   { id: 'heavy', name: 'Тяжёлый удар', type: 'physical', cost: 4, power: 30 },
@@ -334,7 +343,7 @@ function passesBalance(plan, minimum = INITIAL_WIN_RATE) {
 function prepareEncounter(raw, heroStats, runes, health, energy, minimum = INITIAL_WIN_RATE) {
   const inspectThreat = threat => {
     const enemies = threat === 100 ? raw : raw.map(enemy => scaleThreat(enemy, threat));
-    const plan = planRoute({ hero: heroStats, enemies, runes, health, energy, countRoutes: true });
+    const plan = solveRoute({ hero: heroStats, enemies, runes, health, energy, countRoutes: true });
     return { enemies, threat, plan, qualified: passesBalance(plan, minimum) };
   };
 
@@ -498,7 +507,7 @@ function availableRunes() {
 
 function currentPlan() {
   if (!planCache) {
-    planCache = planRoute({
+    planCache = solveRoute({
       hero: hero(), enemies: state.enemies.slice(state.room), runes: availableRunes(),
       health: state.health, energy: state.energy, countRoutes: true,
     });
@@ -507,7 +516,7 @@ function currentPlan() {
 }
 
 function currentSearch() {
-  if (!searchCache) searchCache = findLoadout(availableRunes(), hero(), currentEnemy(), state.limit, false, true);
+  if (!searchCache) searchCache = solveLoadout(availableRunes(), hero(), currentEnemy(), state.limit, false, true);
   return searchCache;
 }
 
@@ -1194,17 +1203,22 @@ function lessonHeader(title) {
     </nav></div>`;
 }
 
-function createLesson(mode) {
+function createLesson(mode, settings = {}) {
   const demo = mode === 'example';
-  const roster = demo ? ['seer', 'sentinel', 'crypt-mage'] : ['golem', 'hound', 'wraith'];
-  const ids = demo ? ['ash', 'lance', 'sabre', 'sunstone', 'glass-dagger', 'amulet'] : ['heavy', 'spark', 'rift', 'seal', 'arc', 'mail'];
+  const practice = practiceScenarioData;
+  const roster = demo ? ['seer', 'sentinel', 'crypt-mage'] : practice.roster;
+  const ids = demo ? ['ash', 'lance', 'sabre', 'sunstone', 'glass-dagger', 'amulet'] : practice.runes;
   const enemies = roster.map(art => {
     const enemy = creatures.find(entry => entry.art === art);
-    return demo ? enemy : scaleThreat(enemy, 150);
+    return demo ? enemy : scaleThreat(enemy, practice.threat);
   });
   const runes = ids.map(id => runePool.find(item => item.id === id));
+  const health = demo ? 28 : (settings.health ?? practice.health);
+  const energy = demo ? 12 : (settings.energy ?? practice.energy);
   return {
-    mode, seed: 0, hero: hero(), health: 28, energy: 12, enemies, runes, backpack: [],
+    mode, seed: practice.seed,
+    scenarioId: demo ? 'example-v1' : `${practice.scenarioId}-h${health}-e${energy}`,
+    hero: hero(), health, energy, enemies, runes, backpack: [], attempts: settings.attempts ?? [],
     assignments: enemies.map(() => []), room: 0, steps: [], choice: null,
   };
 }
@@ -1236,10 +1250,11 @@ function playPracticeFight() {
   const hp = replay.frames.at(-1).heroHp;
   lesson.steps.push({ runes, hp, energy: energy - loadoutCost(runes), loss: health - hp, replay });
   if (hp === 0 || lesson.steps.length === lesson.enemies.length) {
-    const plan = planRoute({ ...lesson, countRoutes: true });
+    const plan = solveRoute({ ...lesson, countRoutes: true });
     const opening = openingFor(plan, lesson.assignments[0]);
     const wins = lesson.steps.length - Number(hp === 0);
     lesson.result = { best: plan.best, opening, wins, hp, energy: lesson.steps.at(-1).energy };
+    lesson.attempts.push({ source: 'Эта попытка', scenarioId: lesson.scenarioId, wins, hp, energy: lesson.result.energy });
     if (!lesson.record || compareOutcome(lesson.result, lesson.record) < 0) {
       lesson.record = { wins, hp, energy: lesson.result.energy };
     }
@@ -1294,9 +1309,9 @@ function planBreakdown(lesson, title, steps, { opening, highlight = -1, toggle =
 // without ruling out a win, so only flag the first move with no winning tail.
 function analyzeDefeat(log) {
   let { health, energy, runes } = log;
-  const start = planRoute(log);
+  const start = solveRoute(log);
   for (const [index, step] of log.steps.entries()) {
-    const plan = index === 0 ? start : planRoute({
+    const plan = index === 0 ? start : solveRoute({
       hero: log.hero, enemies: log.enemies.slice(index), runes, health, energy,
     });
     const choice = openingFor(plan, step.runes);
@@ -1362,8 +1377,8 @@ function reviewPanel() {
 }
 
 function examplePanel(lesson) {
-  const plan = planRoute({ ...lesson, countRoutes: true });
-  const local = findLoadout(lesson.runes, lesson.hero, lesson.enemies[0], lesson.energy).best;
+  const plan = solveRoute({ ...lesson, countRoutes: true });
+  const local = solveLoadout(lesson.runes, lesson.hero, lesson.enemies[0], lesson.energy).best;
   const first = openingFor(plan, local.runes);
   const best = plan.best;
   if (!lesson.choice) return `
@@ -1418,6 +1433,31 @@ function practiceVerification() {
   </details>`;
 }
 
+function practiceConditions(lesson) {
+  const locked = lesson.steps.length > 0 || Boolean(lesson.result) || lesson.assignments.some(items => items.length);
+  return `<details class="panel panel-pad practice-conditions" ${lesson.settingsError ? 'open' : ''}>
+    <summary>Условия задания</summary>
+    <p>Преподаватель может задать начальные HP и заряд для всей группы. Эти значения попадут в сценарий и отчёт.</p>
+    <div class="practice-settings">
+      <label>Начальные HP <input id="practice-health" type="number" min="1" max="${practiceScenarioData.healthLimit}" step="1" value="${lesson.health}" ${locked ? 'disabled' : ''}></label>
+      <label>Запас заряда <input id="practice-energy" type="number" min="1" max="${practiceScenarioData.energyLimit}" step="1" value="${lesson.energy}" ${locked ? 'disabled' : ''}></label>
+      <button class="button outline" data-action="practice-settings" ${locked ? 'disabled' : ''}>Применить условия</button>
+    </div>
+    <p id="practice-settings-status" role="status">${lesson.settingsError ? `${lesson.settingsError} Текущий сценарий: ${lesson.scenarioId}.` : `Сценарий: ${lesson.scenarioId}.`}</p>
+  </details>`;
+}
+
+function practiceAttempts(lesson) {
+  const attempts = lesson.attempts.filter(attempt => attempt.scenarioId === lesson.scenarioId);
+  if (!attempts.length) return '<p class="muted">Попыток в этом занятии пока нет.</p>';
+  const mean = field => (attempts.reduce((sum, attempt) => sum + attempt[field], 0) / attempts.length).toFixed(1);
+  return `<section class="panel panel-pad practice-attempts"><h2>Попытки по сценарию ${lesson.scenarioId}</h2>
+    <p>Всего: ${attempts.length}. Среднее: ${mean('wins')} побед, ${mean('hp')} HP, ${mean('energy')} заряда.</p>
+    <table><thead><tr><th>Источник</th><th>Победы</th><th>HP</th><th>Заряд</th></tr></thead><tbody>
+      ${attempts.map(attempt => `<tr><td>${attempt.source}</td><td>${attempt.wins} из 3</td><td>${attempt.hp}</td><td>${attempt.energy}</td></tr>`).join('')}
+    </tbody></table></section>`;
+}
+
 function practicePanel(lesson) {
   if (lesson.result) {
     const { best, opening, wins, hp, energy } = lesson.result;
@@ -1427,7 +1467,7 @@ function practicePanel(lesson) {
       : opening.hp < best.hp ? `При таком начале можно сохранить максимум ${opening.hp} HP. Проверь, какой предмет выгоднее оставить на потом.`
       : hp < best.hp ? 'Начало позволяло сохранить столько же здоровья, сколько в плане Беллмана. Сравни второй и третий бои.'
       : 'Здоровья осталось столько же. Попробуй потратить меньше заряда.';
-    return `<p class="lesson-intro" role="status"><strong>Побед — ${wins} из 3. Осталось ${hp} HP.</strong> ${feedback}</p>
+    return `${practiceConditions(lesson)}<p class="lesson-intro" role="status"><strong>Побед — ${wins} из 3. Осталось ${hp} HP.</strong> ${feedback}</p>
       <div class="lesson-options">
         ${planBreakdown(lesson, 'Твой план', lesson.steps, { opening })}
         ${planBreakdown(lesson, 'План Беллмана', best.steps, { opening: best })}
@@ -1436,11 +1476,11 @@ function practicePanel(lesson) {
         <div><button class="button outline" data-action="lesson-report">Скачать отчёт попытки</button>
         <button class="button primary" data-action="practice-retry">Попробовать ещё раз</button></div></div>
       <p class="lesson-intro">Лучший результат за сеанс — ${lesson.record.wins} из 3 побед, ${lesson.record.hp} HP, ${lesson.record.energy} заряда. Эталон — ${best.wins} из 3 побед, ${best.hp} HP, ${best.energy} заряда.</p>
-      ${practiceVerification()}`;
+      ${practiceAttempts(lesson)}${practiceVerification()}`;
   }
   if (lesson.steps.length) {
     const last = lesson.steps.at(-1);
-    return `<p class="lesson-intro">План зафиксирован. Осталось ${last.hp} HP и ${last.energy} ед. заряда. Разбор откроется после завершения попытки.</p>
+    return `${practiceConditions(lesson)}<p class="lesson-intro">План зафиксирован. Осталось ${last.hp} HP и ${last.energy} ед. заряда. Разбор откроется после завершения попытки.</p>
       <div class="lesson-enemies">${lesson.enemies.map((enemy, i) => {
         const step = lesson.steps[i];
         return `<section class="panel panel-pad practice-result">
@@ -1454,7 +1494,7 @@ function practicePanel(lesson) {
   const group = lesson.assignments[lesson.room];
   const used = lesson.assignments.flat();
   const remaining = lesson.energy - loadoutCost(used);
-  return `<p class="lesson-intro">Выбери бой и назначь до двух предметов. Нажми ещё раз, чтобы снять предмет. Пройди три боя, сохрани как можно больше HP, а при равных HP — заряда.</p>
+  return `${practiceConditions(lesson)}<p class="lesson-intro">Выбери бой и назначь до двух предметов. Нажми ещё раз, чтобы снять предмет. Пройди три боя, сохрани как можно больше HP, а при равных HP — заряда.</p>
     ${lessonEnemies(lesson, true)}
     <section class="panel panel-pad practice-loadout">
       <div class="section-heading"><h2>Бой ${lesson.room + 1} · ${lesson.enemies[lesson.room].name}</h2>
@@ -1468,7 +1508,7 @@ function practicePanel(lesson) {
       <div class="lesson-footer"><p>Без предметов герой атакует сам. После начала боя изменить план нельзя.</p>
         <button class="button primary" data-action="practice-play">Зафиксировать план и начать бой</button></div>
     </section>
-    ${practiceVerification()}`;
+    ${practiceVerification()}${practiceAttempts(lesson)}`;
 }
 
 function lessonPanel(lesson) {
@@ -1733,12 +1773,25 @@ const actions = {
   'practice-room'(value) {
     if (state.lesson?.mode === 'practice' && !state.lesson.steps.length && state.lesson.enemies[value]) state.lesson.room = Number(value);
   },
+  'practice-settings'() {
+    if (state.lesson?.mode !== 'practice' || state.lesson.steps.length || state.lesson.assignments.some(items => items.length)) return;
+    const health = Number(document.querySelector('#practice-health').value);
+    const energy = Number(document.querySelector('#practice-energy').value);
+    if (!Number.isInteger(health) || health < 1 || health > practiceScenarioData.healthLimit ||
+        !Number.isInteger(energy) || energy < 1 || energy > practiceScenarioData.energyLimit) {
+      state.lesson.settingsError = 'Укажите целые значения HP от 1 до 28 и заряда от 1 до 12.';
+      return;
+    }
+    const attempts = state.lesson.attempts;
+    state.lesson = state.lessons.practice = createLesson('practice', { health, energy, attempts });
+  },
   'practice-item': practiceItem,
   'practice-play': playPracticeFight,
   'practice-retry'() {
     if (!state.lesson?.result) return;
     const record = state.lesson.record;
-    state.lesson = state.lessons.practice = { ...createLesson('practice'), record };
+    const { health, energy, attempts } = state.lesson;
+    state.lesson = state.lessons.practice = { ...createLesson('practice', { health, energy, attempts }), record };
   },
   'leave-tutorial': leaveTutorial,
   'tutorial-next': tutorialNext,
@@ -1865,7 +1918,10 @@ app.addEventListener('change', async event => {
     const parsed = JSON.parse(await file.text());
     if (event.target.files[0] !== file || !output.isConnected) return;
     const result = verifyPracticeReport(state.lesson, parsed);
-    output.textContent = `Проверено. ${result.wins} из 3 побед, ${result.hp} HP, ${result.energy} заряда.`;
+    state.lesson.attempts.push({ source: 'Импорт', scenarioId: state.lesson.scenarioId, ...result });
+    render();
+    app.querySelector('#practice-report').closest('details').open = true;
+    app.querySelector('#practice-verdict').textContent = `Проверено. ${result.wins} из 3 побед, ${result.hp} HP, ${result.energy} заряда.`;
   } catch (error) {
     if (event.target.files[0] !== file || !output.isConnected) return;
     output.textContent = error instanceof SyntaxError ? 'Файл должен содержать корректный JSON.' : error.message;

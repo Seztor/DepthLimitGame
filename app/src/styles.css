@@ -753,3 +753,11 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
   .battle-replay *, .battle-replay *::after { animation: none !important; transition: none !important; }
   .arena-lane, .arena-hit-art { display: none; }
 }
+
+.practice-conditions, .practice-attempts { margin-block: 12px; }
+.practice-conditions summary { cursor: pointer; font-weight: 650; }
+.practice-settings { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.practice-settings label { display: grid; gap: 5px; }
+.practice-settings input { width: 110px; }
+.practice-attempts table { width: 100%; border-collapse: collapse; }
+.practice-attempts th, .practice-attempts td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; }
