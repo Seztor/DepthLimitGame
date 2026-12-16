@@ -1,10 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile, stat } from 'node:fs/promises';
 import { lessonFixture } from './balance-helpers.mjs';
 import { findLoadout, loadoutSlots, planRoute, previewFight, solveOptimization } from '../src/optimization.mjs';
 import { buildLessonReport, compareOutcome, evaluateAssignments, verifyPracticeReport } from '../src/lesson-report.mjs';
 
 const example = lessonFixture();
+
+test('У каждого босса отдельный портрет, используемый в интерфейсе', async () => {
+  const styles = await readFile(new URL('../src/styles.css', import.meta.url), 'utf8');
+  const bosses = [
+    ['rift-warden', 'boss-rift-warden.png'],
+    ['ash-matriarch', 'boss-ash-matriarch.png'],
+    ['pale-archivist', 'boss-pale-archivist.png'],
+    ['rift-chimera', 'boss-rift-chimera.png'],
+  ];
+  const assets = await Promise.all(bosses.map(async ([art, file]) => {
+    const rule = styles.match(new RegExp('\\.creature-art\\.' + art + '\\s*\\{[^}]*\\}'))?.[0];
+    assert.ok(rule?.includes('url("./' + file + '")'), 'Missing unique portrait rule for ' + art);
+    await stat(new URL('../src/' + file, import.meta.url));
+    return file;
+  }));
+  assert.equal(new Set(assets).size, bosses.length);
+  assert.ok(styles.includes('.route-icon:is(.rift-warden'));
+  assert.ok(styles.includes('.glossary-portrait:is(.rift-warden'));
+});
+
 
 test('Два плана учебной секции совпадают с ручным примером', () => {
   const report = buildLessonReport(example);
