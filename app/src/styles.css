@@ -236,14 +236,18 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .creature-art.crypt-mage { --glow: #263d75; --position: 100% 0%; --atlas: url("./monsters-depth.png"); }
 .creature-art.bone-commander { --glow: #3a5663; --position: 0% 100%; --atlas: url("./monsters-depth.png"); }
 .creature-art.chimera { --glow: #3b522b; --position: 100% 100%; --atlas: url("./monsters-depth.png"); }
-.creature-art.rift-warden { --glow: #75502b; --position: 0% 0%; --atlas: url("./monsters-depth.png"); }
-.creature-art.ash-matriarch { --glow: #793b24; --position: 100% 0%; --atlas: url("./monsters-extra.png"); }
-.creature-art.pale-archivist { --glow: #4a4771; --position: 0% 100%; --atlas: url("./monsters-depth.png"); }
-.creature-art.rift-chimera { --glow: #683c65; --position: 100% 100%; --atlas: url("./monsters-depth.png"); }
-.creature-art.rift-warden .enemy-painting, .creature-art.rift-warden .glossary-portrait, .creature-art.rift-warden.route-icon { filter: saturate(.72) hue-rotate(15deg); }
-.creature-art.ash-matriarch .enemy-painting, .creature-art.ash-matriarch .glossary-portrait, .creature-art.ash-matriarch.route-icon { filter: saturate(1.2) hue-rotate(-12deg); }
-.creature-art.pale-archivist .enemy-painting, .creature-art.pale-archivist .glossary-portrait, .creature-art.pale-archivist.route-icon { filter: saturate(.7) hue-rotate(28deg); }
-.creature-art.rift-chimera .enemy-painting, .creature-art.rift-chimera .glossary-portrait, .creature-art.rift-chimera.route-icon { filter: saturate(1.15) hue-rotate(35deg); }
+.creature-art.rift-warden { --glow: #75502b; --position: center; --atlas: url("./boss-rift-warden.png"); }
+.creature-art.ash-matriarch { --glow: #793b24; --position: center; --atlas: url("./boss-ash-matriarch.png"); }
+.creature-art.pale-archivist { --glow: #4a4771; --position: center; --atlas: url("./boss-pale-archivist.png"); }
+.creature-art.rift-chimera { --glow: #683c65; --position: center; --atlas: url("./boss-rift-chimera.png"); }
+.creature-art:is(.rift-warden, .ash-matriarch, .pale-archivist, .rift-chimera) .enemy-painting,
+.route-icon:is(.rift-warden, .ash-matriarch, .pale-archivist, .rift-chimera),
+.glossary-portrait:is(.rift-warden, .ash-matriarch, .pale-archivist, .rift-chimera),
+.replay-enemy-art:is(.rift-warden, .ash-matriarch, .pale-archivist, .rift-chimera) {
+  background-size: cover;
+  background-position: center;
+  filter: none;
+}
 .enemy-painting { position: absolute; z-index: -2; top: 50%; right: 0; width: min(78%, 330px); aspect-ratio: 1; transform: translateY(-43%); background-image: var(--atlas, url("./monsters.png")); background-size: 200% 200%; background-position: var(--position); mask-image: linear-gradient(90deg, transparent, black 27%); }
 .enemy-visual::after { position: absolute; z-index: -1; content: ""; inset: 0; background: linear-gradient(90deg, #151517 3%, #151517eb 24%, #15151745 58%, transparent), linear-gradient(0deg, #141416c7, transparent 46%); }
 .enemy-title { padding: 20px; }
