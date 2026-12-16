@@ -41,6 +41,7 @@ node app/server.mjs
 - [Запуск и проверка игры](./app/README.md)
 - [Мини-ГДД (DOCX)](./docs/game/DepthLimit-GDD.docx)
 - [Презентация с интерактивной демонстрацией (PPTX)](./docs/game/DepthLimit-Presentation.pptx)
+- [Презентация о прогрессии и методах оптимизации (PPTX)](./docs/game/Progression-and-Algorithms-Presentation.pptx)
 - [Сравнение прототипа и релизной версии (PPTX)](./docs/game/Prototype-vs-Release-Presentation.pptx)
 
 Защита включает питч на 3–4 минуты и ответы на вопросы в течение 2–3 минут. Интерактивная демонстрация находится на третьем слайде «Когда потратить Зубчатый клинок?».
