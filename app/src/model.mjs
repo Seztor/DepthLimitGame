@@ -1,5 +1,9 @@
 export const RUNE_SLOTS = 2;
 
+export function loadoutSlots(runes) {
+  return runes.reduce((total, rune) => total + (rune.slotCost ?? 1), 0);
+}
+
 export function effectiveResistance(resistance, piercing = 0) {
   return resistance - piercing;
 }
@@ -42,16 +46,17 @@ export function runeEffects(rune, enemy, sharedPiercing) {
     opening: runeDamage(rune, enemy, rune.opening ?? 0, sharedPiercing),
     shield: (rune.type === 'shield' ? rune.power : 0) + (rune.shield ?? 0),
     guard: (rune.type === 'guard' ? rune.power : 0) + (rune.guard ?? 0),
+    initiative: rune.initiative ?? 0,
     stun: Number(Boolean(rune.stun)),
   };
 }
 
-export const noEffects = { power: 0, opening: 0, shield: 0, guard: 0, stun: 0 };
+export const noEffects = { power: 0, opening: 0, shield: 0, guard: 0, initiative: 0, stun: 0 };
 
 export function addEffects(a, b) {
   return {
     power: a.power + b.power, opening: a.opening + b.opening, shield: a.shield + b.shield,
-    guard: a.guard + b.guard, stun: a.stun + b.stun,
+    guard: a.guard + b.guard, initiative: a.initiative + b.initiative, stun: a.stun + b.stun,
   };
 }
 
@@ -76,12 +81,23 @@ export function combatImpact(hero, enemy, effects, recordTurn, physicalPierce = 
   let loss = 0;
   let absorbed = 0;
   let shield = effects.shield;
+  const enemyActsFirst = (enemy.initiative ?? 0) > (hero.initiative ?? 0) + effects.initiative;
+  if (enemyActsFirst) {
+    const incoming = enemy.attack + (enemy.ambush ?? 0);
+    const skipped = false;
+    const hit = skipped ? 0 : Math.max(0, incoming - guard - shield);
+    loss += hit;
+    absorbed += incoming - hit;
+    if (!skipped) shield = 0;
+    if (recordTurn) recordTurn({ turn: 0, attack: 0, counter: hit, incoming, skipped, shieldAvailable: effects.shield, initiative: true });
+  }
   for (let turn = 1; turn <= rounds; turn++) {
     const counter = turn / interval;
     const retaliates = turn < rounds && turn % interval === 0;
-    const evenBonus = counter % 2 === 0 ? (enemy.rage ?? 0) : 0;
-    const firstBonus = counter === 1 ? (enemy.ambush ?? 0) : 0;
-    const rageBonus = (counter - 1) * (enemy.ramp ?? 0);
+    const counterNumber = counter + (enemyActsFirst ? 1 : 0);
+    const evenBonus = counterNumber % 2 === 0 ? (enemy.rage ?? 0) : 0;
+    const firstBonus = counterNumber === 1 ? (enemy.ambush ?? 0) : 0;
+    const rageBonus = (counterNumber - 1) * (enemy.ramp ?? 0);
     const incoming = retaliates ? enemy.attack + evenBonus + firstBonus + rageBonus : 0;
     const skipped = retaliates && counter === 1 && stunned;
     const shieldAvailable = shield;
@@ -135,6 +151,38 @@ export function traceFight(hero, enemy, runes, health) {
   const magicPierce = combinedPiercing(hero.magicPierce, runes, 'magic');
   combatImpact(hero, enemy, loadoutEffects(runes, enemy, hero), turn => {
     if (heroHp <= 0) return;
+    if (turn.initiative) {
+      if (turn.skipped) {
+        addFrame('stun', turn.incoming, turn.turn, [], {
+          items: [{ id: runes.find(rune => rune.stun).id, effect: 'stun' }],
+        });
+        return;
+      }
+      const retaliation = Math.min(heroHp, turn.counter);
+      heroHp -= retaliation;
+      const baseGuard = Math.min(turn.incoming, hero.guard ?? 0);
+      const items = [];
+      let blocked = turn.incoming - turn.counter - baseGuard;
+      for (const rune of runes) {
+        const capacity = (rune.type === 'guard' ? rune.power : 0) + (rune.guard ?? 0);
+        const amount = Math.min(blocked, capacity);
+        if (amount > 0) items.push({ id: rune.id, effect: 'guard', blocked: amount });
+        blocked -= amount;
+      }
+      if (turn.shieldAvailable) {
+        for (const rune of runes) {
+          const capacity = (rune.type === 'shield' ? rune.power : 0) + (rune.shield ?? 0);
+          const amount = Math.min(blocked, capacity);
+          if (amount > 0) items.push({ id: rune.id, effect: 'shield', blocked: amount });
+          blocked -= amount;
+        }
+      }
+      addFrame('counter', retaliation, turn.turn, ['first-counter'], {
+        incoming: turn.incoming, absorbed: turn.incoming - turn.counter, baseGuard, items,
+        shieldSpent: turn.shieldAvailable > 0,
+      });
+      return;
+    }
     const damage = Math.min(enemyHp, turn.attack);
     enemyHp -= damage;
     const attackFlags = [];

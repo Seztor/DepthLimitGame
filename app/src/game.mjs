@@ -1,4 +1,4 @@
-import { combinedPiercing, effectiveResistance, solveOptimization, previewFight, runeDamage, RUNE_SLOTS, traceFight } from './optimization.mjs';
+import { combinedPiercing, effectiveResistance, solveOptimization, previewFight, runeDamage, loadoutSlots, RUNE_SLOTS, traceFight } from './optimization.mjs';
 import { buildLessonReport, compareOutcome, verifyPracticeReport } from './lesson-report.mjs';
 import { initAudio, playBattleSound, setBattleMix } from './audio.mjs';
 import practiceScenarioData from './data/practice-scenario.json' with { type: 'json' };
@@ -19,22 +19,24 @@ const initialRunes = [
   { id: 'spark', name: 'Искра', type: 'magic', cost: 3, power: 18 },
   { id: 'seal', name: 'Каменная печать', type: 'shield', cost: 2, power: 6 },
   { id: 'lance', name: 'Выпад', type: 'physical', cost: 1, power: 13 },
-  { id: 'stance', name: 'Стальной наруч', type: 'guard', cost: 2, power: 2 },
+  { id: 'stance', name: 'Стальной наруч', type: 'guard', cost: 2, power: 2, initiative: 1 },
   { id: 'echo', name: 'Эхо', type: 'magic', cost: 1, power: 8 },
+  { id: 'quickdraw', name: 'Стремительный клинок', type: 'physical', cost: 1, power: 7, opening: 5 },
+  { id: 'ember-charm', name: 'Угольный талисман', type: 'magic', cost: 2, power: 9, opening: 4 },
 ];
 
 const rewards = [
   { id: 'shatter', name: 'Разлом', type: 'physical', cost: 3, power: 26 },
-  { id: 'nova', name: 'Сверхновая', type: 'magic', cost: 4, power: 30, opening: 8 },
-  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 4, power: 25, pierce: 15 },
+  { id: 'nova', name: 'Сверхновая', type: 'magic', cost: 4, power: 34, opening: 8, unlockSector: 4 },
+  { id: 'scythe', name: 'Жнец', type: 'physical', cost: 3, power: 25, pierce: 20, unlockSector: 4 },
   { id: 'rift', name: 'Разрез', type: 'physical', cost: 2, power: 15, pierce: 35 },
   { id: 'veil', name: 'Шёпот', type: 'magic', cost: 2, power: 14, pierce: 20 },
   { id: 'needle', name: 'Бронебойная игла', type: 'physical', cost: 1, power: 9, pierce: 30 },
   { id: 'arc', name: 'Грозовая дуга', type: 'magic', cost: 3, power: 14, pierce: 35 },
   { id: 'ash', name: 'Тлеющий уголь', type: 'magic', cost: 1, power: 6, pierce: 35 },
-  { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 52, guard: 1 },
-  { id: 'aegis', name: 'Эгида', type: 'shield', cost: 3, power: 8 },
-  { id: 'mail', name: 'Кольчуга', type: 'guard', cost: 3, power: 4 },
+  { id: 'forge', name: 'Кузнечный молот', type: 'physical', cost: 5, power: 58, guard: 2, slotCost: 2, unlockSector: 7 },
+  { id: 'aegis', name: 'Эгида', type: 'shield', cost: 3, power: 10, unlockSector: 4 },
+  { id: 'mail', name: 'Кольчуга', type: 'guard', cost: 3, power: 5, unlockSector: 4 },
   { id: 'amulet', name: 'Охранный амулет', type: 'shield', cost: 1, power: 3 },
   { id: 'sabre', name: 'Зубчатый клинок', type: 'physical', cost: 2, power: 16, pierce: 30 },
   { id: 'glass-dagger', name: 'Стеклянный кинжал', type: 'physical', cost: 2, power: 10, opening: 10 },
@@ -42,54 +44,88 @@ const rewards = [
   { id: 'sunstone', name: 'Солнечный камень', type: 'magic', cost: 2, power: 14, opening: 5 },
   { id: 'bark', name: 'Древесный щит', type: 'shield', cost: 2, power: 4, guard: 1 },
   { id: 'prism', name: 'Лунная призма', type: 'magic', cost: 2, power: 11, pierce: 40 },
-  { id: 'mirror', name: 'Зеркальный щит', type: 'shield', cost: 4, power: 7, stun: true },
-  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 8, opening: 12, pierce: 15 },
+  { id: 'mirror', name: 'Зеркальный щит', type: 'shield', cost: 4, power: 7, stun: true, unlockSector: 4 },
+  { id: 'hourglass', name: 'Песочные часы', type: 'magic', cost: 3, power: 12, opening: 14, pierce: 25, unlockSector: 7 },
+  { id: 'vanguard', name: 'Авангард', type: 'physical', cost: 3, power: 18, guard: 2, unlockSector: 4 },
+  { id: 'rime', name: 'Иней', type: 'magic', cost: 3, power: 13, pierce: 25, shield: 2, unlockSector: 4 },
+  { id: 'wardstone', name: 'Камень хранителя', type: 'shield', cost: 3, power: 6, guard: 2, unlockSector: 4 },
+  { id: 'stormglass', name: 'Грозовое стекло', type: 'magic', cost: 4, power: 26, opening: 8, shield: 6, unlockSector: 4 },
+  { id: 'dragonlance', name: 'Драконье копьё', type: 'physical', cost: 4, power: 28, pierce: 60, unlockSector: 7 },
+  { id: 'starfall', name: 'Звездопад', type: 'magic', cost: 5, power: 27, opening: 12, pierce: 20, unlockSector: 7 },
+  { id: 'last-stand', name: 'Последний рубеж', type: 'shield', cost: 3, power: 10, guard: 4, initiative: 2, slotCost: 2, unlockSector: 7 },
+  { id: 'dawnsteel', name: 'Рассветная сталь', type: 'physical', cost: 4, power: 28, opening: 12, pierce: 20, unlockSector: 7 },
 ];
 
 const recipes = [
   {
-    parts: ['aegis', 'mail'],
-    rune: { id: 'bastion', name: 'Бастион', type: 'shield', cost: 4, power: 10, guard: 4 },
+    parts: ['aegis', 'bark'],
+    rune: { id: 'bastion', name: 'Бастион', type: 'shield', cost: 4, power: 11, guard: 4 },
+    unlockSector: 7,
   },
   {
     parts: ['heavy', 'rift'],
     rune: { id: 'crusher', name: 'Крушитель', type: 'physical', cost: 5, power: 34, pierce: 40 },
+    unlockSector: 4,
   },
   {
     parts: ['spark', 'arc'],
-    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 16, pierce: 20, stun: true },
+    rune: { id: 'thunder', name: 'Громовой захват', type: 'magic', cost: 5, power: 22, pierce: 30, stun: true },
+    unlockSector: 4,
   },
   {
     parts: ['lance', 'needle'],
     rune: { id: 'ambush', name: 'Засада', type: 'physical', cost: 2, power: 12, pierce: 20, opening: 8 },
+    unlockSector: 4,
   },
   {
     parts: ['echo', 'amulet'],
     rune: { id: 'echo-ward', name: 'Эхо-оберег', type: 'magic', cost: 2, power: 9, shield: 3 },
+    unlockSector: 4,
   },
   {
     parts: ['shatter', 'mail'],
-    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 4, power: 22, pierce: 15, guard: 3 },
+    rune: { id: 'iron-guard', name: 'Железный отпор', type: 'physical', cost: 5, power: 30, pierce: 20, guard: 4 },
+    unlockSector: 7,
   },
   {
     parts: ['veil', 'ash'],
     rune: { id: 'void-seal', name: 'Клеймо пустоты', type: 'magic', cost: 3, power: 16, pierce: 35, opening: 8 },
+    unlockSector: 4,
   },
   {
     parts: ['sabre', 'needle'],
     rune: { id: 'shellbreaker', name: 'Панциререз', type: 'physical', cost: 3, power: 21, pierce: 45, opening: 5 },
+    unlockSector: 4,
   },
   {
     parts: ['frost', 'bark'],
     rune: { id: 'ice-wall', name: 'Ледяная стена', type: 'magic', cost: 4, power: 18, shield: 6, guard: 2 },
+    unlockSector: 4,
   },
   {
     parts: ['sunstone', 'prism'],
     rune: { id: 'eclipse', name: 'Затмение', type: 'magic', cost: 4, power: 19, pierce: 45, opening: 12 },
+    unlockSector: 4,
   },
   {
     parts: ['glass-dagger', 'scythe'],
     rune: { id: 'glass-scythe', name: 'Осколочная коса', type: 'physical', cost: 4, power: 22, pierce: 15, opening: 14 },
+    unlockSector: 7,
+  },
+  {
+    parts: ['spark', 'ember-charm'],
+    rune: { id: 'cinderstorm', name: 'Пепельная буря', type: 'magic', cost: 3, power: 17, pierce: 20, opening: 6 },
+    unlockSector: 4,
+  },
+  {
+    parts: ['aegis', 'frost'],
+    rune: { id: 'glacier-aegis', name: 'Ледяная эгида', type: 'shield', cost: 4, power: 10, shield: 4, guard: 3 },
+    unlockSector: 7,
+  },
+  {
+    parts: ['nova', 'sunstone'],
+    rune: { id: 'starfire', name: 'Звёздный огонь', type: 'magic', cost: 5, power: 35, opening: 14 },
+    unlockSector: 7,
   },
 ];
 
@@ -97,12 +133,33 @@ const runePool = [...initialRunes, ...rewards];
 const runeNames = new Map(runePool.map(rune => [rune.id, rune.name]));
 const starterItemIds = new Set([
   ...initialRunes.map(item => item.id), 'shatter', 'rift', 'needle', 'sabre', 'glass-dagger',
-  'veil', 'arc', 'ash', 'frost', 'sunstone', 'prism', 'bark', 'amulet',
+  'veil', 'arc', 'ash', 'frost', 'sunstone', 'prism', 'bark', 'amulet', 'quickdraw', 'ember-charm',
 ]);
 
-function recipeAvailable(recipe, runes) {
+function recipeAvailable(recipe, runes, currentSector = state?.tutorialReturn ? 99 : state?.sector ?? 1) {
   const ids = new Set(runes.map(rune => rune.id));
-  return !ids.has(recipe.rune.id) && recipe.parts.every(part => ids.has(part));
+  return currentSector >= (recipe.unlockSector ?? 1) && !ids.has(recipe.rune.id) && recipe.parts.every(part => ids.has(part));
+}
+
+function recipeSector() {
+  return state.tutorialReturn ? 99 : state.sector + 1;
+}
+
+const customRuneMarks = new Map([
+  ['quickdraw', '↗'], ['ember-charm', '♨'], ['vanguard', '⚔'], ['rime', '❄'],
+  ['wardstone', '◈'], ['stormglass', 'ϟ'], ['dragonlance', '➶'], ['starfall', '✦'],
+  ['last-stand', '⬟'], ['dawnsteel', '☼'], ['cinderstorm', '⟴'], ['glacier-aegis', '❖'], ['starfire', '✹'],
+]);
+
+function itemUnlockSector(item) {
+  return item.unlockSector ?? recipes.find(recipe => recipe.rune.id === item.id)?.unlockSector ?? 1;
+}
+
+function itemTier(item) {
+  const unlockSector = itemUnlockSector(item);
+  return unlockSector >= 7 ? { id: 'late', label: 'Поздний тир', roman: 'III' }
+    : unlockSector >= 4 ? { id: 'mid', label: 'Средний тир', roman: 'II' }
+      : { id: 'early', label: 'Ранний тир', roman: 'I' };
 }
 
 function allOwnedRunes(gear) {
@@ -113,14 +170,18 @@ function equippedCount(gear) {
   return gear.runes.filter(Boolean).length;
 }
 
-function prepareCamp(gear, incoming) {
-  const runes = Array.from({ length: MAX_RUNES }, (_, index) => gear.runes[index] ?? null);
+function slotCapacity(sector) {
+  return Math.min(MAX_RUNES + Math.floor((sector - 1) / 3), 8);
+}
+
+function prepareCamp(gear, incoming, capacity = MAX_RUNES) {
+  const runes = Array.from({ length: Math.max(capacity, gear.runes.length) }, (_, index) => gear.runes[index] ?? null);
   return { runes, backpack: incoming ? [...gear.backpack, incoming] : [...gear.backpack], forged: '' };
 }
 
 function equipFromBackpack(gear, id, index) {
   const incoming = gear.backpack.find(rune => rune.id === id);
-  if (!incoming || !Number.isInteger(index) || index < 0 || index >= MAX_RUNES) return gear;
+  if (!incoming || !Number.isInteger(index) || index < 0 || index >= gear.runes.length) return gear;
   const runes = [...gear.runes];
   const previous = runes[index];
   runes[index] = incoming;
@@ -144,7 +205,7 @@ function moveCampRune(gear, source, target) {
   const runes = [...gear.runes];
   const backpack = [...gear.backpack];
   if (target.zone === 'slot') {
-    if (!Number.isInteger(target.index) || target.index < 0 || target.index >= MAX_RUNES) return gear;
+    if (!Number.isInteger(target.index) || target.index < 0 || target.index >= gear.runes.length) return gear;
     if (source.zone === 'pack') return equipFromBackpack(gear, source.id, target.index);
     [runes[source.index], runes[target.index]] = [runes[target.index], picked];
   } else {
@@ -164,7 +225,7 @@ function moveCampRune(gear, source, target) {
 
 function forgeInCamp(gear, recipe) {
   const owned = allOwnedRunes(gear);
-  if (gear.forged || owned.length <= MAX_RUNES || !recipe || !recipeAvailable(recipe, owned)) return gear;
+  if (gear.forged || owned.length <= gear.runes.length || !recipe || !recipeAvailable(recipe, owned, recipeSector())) return gear;
   const consumed = rune => rune && recipe.parts.includes(rune.id);
   const activeSlot = gear.runes.findIndex(consumed);
   const runes = gear.runes.map(rune => consumed(rune) ? null : rune);
@@ -182,11 +243,15 @@ const creatures = [
   { name: 'Медный жук', trait: 'Панцирь на первый удар', art: 'beetle', hp: 35, attack: 5, armor: 45, ward: 10, plating: 7 },
   { name: 'Моховой великан', trait: 'Лечится после первого удара', art: 'moss', hp: 34, attack: 5, armor: 10, ward: 55, renewal: 8 },
   { name: 'Туманный палач', trait: 'Усиленная первая контратака', art: 'executioner', hp: 32, attack: 5, armor: 30, ward: 30, ambush: 6 },
-  { name: 'Угольная гончая', trait: 'Нарастающий урон', art: 'hound', hp: 32, attack: 4, armor: 10, ward: 35, ramp: 2 },
+  { name: 'Угольная гончая', trait: 'Атакует первой, наращивает урон', art: 'hound', hp: 32, attack: 4, armor: 10, ward: 35, ramp: 2, initiative: 1 },
   { name: 'Хрустальный василиск', trait: 'Панцирь и сильная контратака', art: 'basilisk', hp: 33, attack: 5, armor: 53, ward: -10, plating: 5, ambush: 4 },
   { name: 'Склеповый маг', trait: 'Барьер поглощает урон', art: 'crypt-mage', hp: 38, attack: 6, armor: -10, ward: 58, barrier: 14 },
   { name: 'Костяной комендант', trait: 'Контратака через удар', art: 'bone-commander', hp: 41, attack: 14, armor: 30, ward: 24, counterInterval: 2 },
-  { name: 'Пещерная химера', trait: 'Регенерация и ярость', art: 'chimera', hp: 40, attack: 5, armor: 18, ward: 12, renewal: 9, ramp: 2 },
+  { name: 'Пещерная химера', trait: 'Опережает героя, лечится и ярится', art: 'chimera', hp: 40, attack: 5, armor: 18, ward: 12, renewal: 9, ramp: 2, initiative: 2 },
+  { name: 'Хранитель Разлома', trait: 'Босс · тяжёлая броня и панцирь', art: 'rift-warden', hp: 48, attack: 7, armor: 62, ward: 0, plating: 8, boss: true, unlockSector: 3 },
+  { name: 'Пепельная матриарх', trait: 'Босс · усиленная первая контратака', art: 'ash-matriarch', hp: 54, attack: 8, armor: 12, ward: 48, ambush: 7, boss: true, unlockSector: 6 },
+  { name: 'Бледный архивариус', trait: 'Босс · магический барьер и уязвимость к оружию', art: 'pale-archivist', hp: 58, attack: 8, armor: -8, ward: 58, barrier: 15, boss: true, unlockSector: 9 },
+  { name: 'Разломная химера', trait: 'Босс · атакует первой и восстанавливает здоровье', art: 'rift-chimera', hp: 62, attack: 7, armor: 22, ward: 18, renewal: 7, ramp: 2, initiative: 1, boss: true, unlockSector: 12 },
 ];
 
 const tutorialEnemy = {
@@ -207,7 +272,7 @@ const tutorialSteps = [
   { id: 'forecast', phase: 'prepare', target: '.forecast', title: 'Прогноз боя', text: 'Игра складывает урон героя и предметов с учётом защиты и округляет вниз. Панцирь голема поглощает ещё 4 единицы первого удара. Сравни потери HP у разных наборов.' },
   { id: 'search', phase: 'prepare', target: '.methods section:first-child', title: 'Ветви и границы', text: 'Для каждого предмета есть две ветви — взять его или пропустить. Нажимай «Шаг» и следи, как поиск отсекает слишком дорогие и заведомо худшие варианты.', tab: 'methods' },
   { id: 'bellman', phase: 'prepare', target: '.methods section:last-child', title: 'План Беллмана', text: 'На последнем враге достаточно сравнить итоги боя. На предыдущих нужно учесть, что останется дальше. Открой «Разбор секции», чтобы проверить это на трёх врагах. Пробный бой сохранится.', tab: 'methods' },
-  { id: 'fight', phase: 'prepare', target: '.battle-button', title: 'Начало боя', text: 'Проверь свой набор и нажми «Начать бой». Герой атакует первым. Использованные предметы больше не доступны в этой секции.', wait: true },
+  { id: 'fight', phase: 'prepare', target: '.battle-button', title: 'Начало боя', text: 'Проверь свой набор и нажми «Начать бой». Большинство врагов ждут атаки героя, но быстрые могут ударить первыми. Ловкость и Стальной наруч помогают перехватить инициативу. Использованные предметы больше не доступны в этой секции.', wait: true },
   { id: 'replay', phase: 'result', target: '[data-replay]', title: 'Ход боя', text: 'Здесь видны атаки, контратаки, потери здоровья и сработавшие эффекты. Кнопка «Повтор боя» запускает воспроизведение ещё раз.' },
   { id: 'summary', phase: 'result', target: '.battle-numbers', title: 'Итог боя', text: 'Под записью боя указаны потери здоровья и потраченный заряд. Дальше можно попробовать другой набор или посмотреть, что происходит после секции.', nextLabel: 'К наградам' },
   { id: 'stat-reward', phase: 'stat', target: '.reward-stats', title: 'Улучшение героя', text: 'В походе лагерь открывается только после трёх побед. Здесь можно посмотреть пример наград при любом исходе. Выбери улучшение для следующей секции.', wait: true },
@@ -276,6 +341,7 @@ let suppressCampClick = false;
 let glossarySection = 'items';
 
 function sprite(id, size = '') {
+  if (customRuneMarks.has(id)) return `<span class="sprite sprite-custom sprite-custom-${id} ${size}" aria-hidden="true">${customRuneMarks.get(id)}</span>`;
   const image = sprites.get(id);
   return `<span class="sprite sprite-${image.sheet} ${size}" aria-hidden="true" style="--sprite-x:${image.x}%;--sprite-y:${image.y}%"></span>`;
 }
@@ -305,7 +371,11 @@ function shuffled(items, seed) {
 }
 
 function sectorEnemies(sector, seed) {
-  const roster = shuffled(creatures, seed ^ Math.imul(sector, 0x85ebca6b)).slice(0, 3);
+  const encounterCount = Math.min(3 + Math.floor((sector - 1) / 3), 5);
+  const unlockedCreatures = sector < 4 ? 6 : sector < 7 ? 9 : 12;
+  const roster = shuffled(creatures.filter(enemy => !enemy.boss && (enemy.unlockSector ?? 1) <= sector).slice(0, unlockedCreatures), seed ^ Math.imul(sector, 0x85ebca6b)).slice(0, encounterCount);
+  const boss = creatures.find(enemy => enemy.boss && enemy.unlockSector === sector);
+  if (boss) roster[roster.length - 1] = boss;
   return roster.map(enemy => ({ ...enemy, hp: enemy.hp + (sector - 1) * 6, attack: enemy.attack + (sector - 1) }));
 }
 
@@ -399,7 +469,10 @@ function reset(seed = seedNumber()) {
 function startRun() {
   if (state.screen !== 'draft' || state.draftSelection.size !== MAX_RUNES) return;
   state.runes = state.draftChoices.filter(item => state.draftSelection.has(item.id));
-  if (state.runes.length === MAX_RUNES) prepareSector();
+  if (state.runes.length === MAX_RUNES) {
+    state.runes.forEach(item => state.seenDrops.add(item.id));
+    prepareSector();
+  }
 }
 
 function startTutorial() {
@@ -466,6 +539,7 @@ function hero(stats = state.stats) {
     pierce: Math.min(27, agility * 3),
     magic: 6 + (stats.intellect - 1) * 3,
     magicPierce: Math.min(20, (stats.intellect - 1) * 2),
+    initiative: agility,
   };
 }
 
@@ -525,7 +599,7 @@ function meter(value, max, theme) {
 }
 
 function heroPanel() {
-  const { maxHp, physical, magic, guard, pierce, magicPierce, recovery } = hero();
+  const { maxHp, physical, magic, guard, pierce, magicPierce, recovery, initiative } = hero();
   const health = replayPlaying ? state.last.replay.startHeroHp : state.health;
   return `<aside class="panel hero-panel" aria-label="Герой">
     <div class="panel-pad">
@@ -551,6 +625,7 @@ function heroPanel() {
         ${[
           ['physical-damage', 'Физический урон', physical], ['magic-damage', 'Магический урон', magic],
           ['healing', 'Лечение в лагере', recovery + ' HP'], ['guard', 'Снижение урона', guard + ' HP', 'За каждую полученную контратаку'],
+          ['agility', 'Инициатива героя', initiative, 'Ловкость повышает инициативу. Стальной наруч также даёт инициативу в выбранном бою.'],
           ['armor-penetration', 'Пробитие брони', pierce + '%', 'Сочетается с пробитием предметов с убывающей отдачей'],
           ['magic-penetration', 'Магическое пробитие', magicPierce + '%', 'Сочетается с пробитием предметов с убывающей отдачей'],
         ].map(([icon, label, value, hint = label]) => `<div title="${hint}"><dt>${sprite(icon)}${label}</dt><dd>${value}</dd></div>`).join('')}
@@ -598,6 +673,7 @@ function enemyAbilities(enemy) {
   if (enemy.barrier) rules.push(['barrier', `Барьер ${enemy.barrier}`, `Барьер поглощает суммарно до ${enemy.barrier} HP урона`]);
   if (enemy.renewal) rules.push(['renewal', `Регенерация +${enemy.renewal}`, `После первого пережитого удара восстанавливает до ${enemy.renewal} HP`]);
   if (enemy.ambush) rules.push(['first-counter', `Первая контратака +${enemy.ambush}`, `Первая контратака наносит ещё ${enemy.ambush} HP урона`]);
+  if (enemy.initiative) rules.push(['agility', 'Атакует первой', `Инициатива врага ${enemy.initiative}. Ловкость героя и «Стальной наруч» повышают инициативу героя`]);
   if (enemy.ramp) rules.push(['rage', `Ярость +${enemy.ramp}`, `Каждая контратака сильнее предыдущей на ${enemy.ramp} HP`]);
   if (enemy.counterInterval === 2) rules.push(['counter', 'Контратака через удар', 'Монстр контратакует после каждого второго удара героя']);
   return rules;
@@ -616,7 +692,7 @@ function enemyPanel(enemy) {
   return `<section class="panel enemy-panel">
     <div class="enemy-visual creature-art ${enemy.art}">
       <div class="enemy-painting" aria-hidden="true"></div>
-      <div class="enemy-title">${state.tutorialReturn ? '' : `<p>Бой ${state.room + 1} из ${state.enemies.length}</p>`}<h2>${enemy.name}</h2></div>
+      <div class="enemy-title">${state.tutorialReturn ? '' : `<p>${enemy.boss ? 'Босс · ' : ''}Бой ${state.room + 1} из ${state.enemies.length}</p>`}<h2>${enemy.name}</h2></div>
     </div>
     ${state.tutorialReturn ? enemyStats(enemy, selection(), hero()) : enemyStats(enemy)}
   </section>`;
@@ -645,11 +721,15 @@ function runeTraitDetails(rune, enemy, sharedPiercing) {
   if (rune.stun) traits.push(['stun', 'Оглушение', 'Отменяет первую контратаку']);
   if (rune.shield) traits.push(['shield', `Щит ${rune.shield}`, `Щит до ${rune.shield} HP от первой полученной контратаки`]);
   if (rune.guard) traits.push(['guard', `Снижение урона ${rune.guard}`, `Снижает урон каждой контратаки на ${rune.guard} HP`]);
+  if (rune.initiative) traits.push(['agility', `Инициатива +${rune.initiative}`, 'Повышает инициативу героя и может позволить ударить раньше быстрой гончей']);
+  if (rune.slotCost > 1) traits.push(['slot-cost', `Занимает ${rune.slotCost} боевых места`, 'Кузнечный молот занимает весь слот боя, поэтому его нельзя сочетать со вторым предметом']);
   return traits;
 }
 
 function runeTraits(rune, enemy, sharedPiercing) {
-  return runeTraitDetails(rune, enemy, sharedPiercing).map(args => chip(...args)).join('');
+  return runeTraitDetails(rune, enemy, sharedPiercing).map(args => args[0] === 'slot-cost'
+    ? `<span class="effect-chip slot-cost-chip" title="${args[2]}"><span aria-hidden="true">▣×${rune.slotCost}</span><span>${args[1]}</span></span>`
+    : chip(...args)).join('');
 }
 
 function runePrimary(rune, enemy, sharedPiercing) {
@@ -663,14 +743,16 @@ function runePrimary(rune, enemy, sharedPiercing) {
 function glossaryEffects(effects) {
   if (!effects.length) return '';
   return `<ul class="glossary-effects">${effects.map(([icon, label, description]) =>
-    `<li>${chip(icon, label)}<span>${description}</span></li>`
+    `<li>${icon === 'slot-cost' ? `<span class="effect-chip slot-cost-chip">▣×2 ${label}</span>` : chip(icon, label)}<span>${description}</span></li>`
   ).join('')}</ul>`;
 }
 
 function glossaryItem(item) {
   const recipe = recipes.find(entry => entry.rune.id === item.id);
   const products = recipes.filter(entry => entry.parts.includes(item.id));
-  const source = recipe ? 'Кузница' : starterItemIds.has(item.id) ? 'Стартовая подборка или награда' : 'Награда за секцию';
+  const tier = itemTier(item);
+  const unlockSector = itemUnlockSector(item);
+  const source = `${recipe ? 'Кузница' : starterItemIds.has(item.id) ? 'Стартовая подборка или награда' : 'Награда за секцию'} · ${tier.label}, доступен ${unlockSector === 1 ? 'с начала похода' : `перед секцией ${unlockSector}`}`;
   return `<article class="glossary-card" data-glossary-id="${item.id}">
     <header class="glossary-card-header">${sprite(item.id, 'glossary-art')}<div><h3>${item.name}</h3><p class="muted">${source}</p></div><span class="rune-cost">${chargeAmount(item.cost)}</span></header>
     <p class="effect-row">${runePrimary(item)}${damageType[item.type] ? '' : `<span class="muted">${runeDetail(item)}</span>`}</p>
@@ -731,9 +813,10 @@ function selectGlossarySection(section, moveFocus = false) {
 
 function runeCard(rune, { active, disabled = false, spent = false, assigned = 0, action, enemy, sharedPiercing }) {
   const fused = recipes.some(recipe => recipe.rune.id === rune.id);
+  const tier = itemTier(rune);
   return `<button class="rune ${rune.type}${spent ? ' spent' : ''}" type="button" data-action="${action}" data-value="${rune.id}" aria-pressed="${active}" ${disabled ? 'disabled' : ''}>
-    <span class="rune-top">${sprite(rune.id, 'rune-art')}<span class="rune-meta"><span class="rune-cost">${chargeAmount(rune.cost)}</span>${fused ? '<span class="rune-combo">Комбо</span>' : ''}</span></span>
-    <strong>${rune.name}</strong>
+    <span class="rune-top">${sprite(rune.id, 'rune-art')}<span class="rune-meta"><span class="rune-cost">${chargeAmount(rune.cost)}</span><span class="rune-tier rune-tier-${tier.id}" title="${tier.label}">${tier.roman}</span>${fused ? '<span class="rune-combo">Комбо</span>' : ''}</span></span>
+    <strong>${rune.name}</strong>${rune.slotCost > 1 ? `<small class="rune-slot-cost">Занимает ${rune.slotCost} места</small>` : ''}
     ${assigned ? `<small>В бою ${assigned}</small>` : spent ? '<small>Использован</small>' : `<span class="effect-row rune-effects">${runePrimary(rune, enemy, sharedPiercing)}${runeTraits(rune, enemy, sharedPiercing)}</span>`}
   </button>`;
 }
@@ -745,10 +828,10 @@ function runePanel(enemy) {
   const cards = state.runes.map(rune => {
     const active = state.selected.has(rune.id);
     const spent = state.spent.has(rune.id);
-    const unavailable = cost + rune.cost > state.energy || chosen.length >= RUNE_SLOTS;
+    const unavailable = cost + rune.cost > state.energy || loadoutSlots(chosen) + loadoutSlots([rune]) > RUNE_SLOTS;
     let sharedPiercing;
     if (stats && damageType[rune.type]) {
-      const preview = active ? chosen : chosen.length < RUNE_SLOTS ? [...chosen, rune] : [rune];
+      const preview = active ? chosen : loadoutSlots(chosen) + loadoutSlots([rune]) <= RUNE_SLOTS ? [...chosen, rune] : [rune];
       const basePierce = rune.type === 'physical' ? stats.pierce : stats.magicPierce;
       sharedPiercing = combinedPiercing(basePierce, preview, rune.type);
     }
@@ -759,7 +842,7 @@ function runePanel(enemy) {
   }).join('');
   return `<section class="panel panel-pad loadout${state.tutorialReturn ? ' tutorial-loadout' : ''}">
     <div class="section-heading"><h2>Предметы на бой</h2><span class="charge-spend">${chargeAmount(cost + ' / ' + state.energy + ' заряда')}</span></div>
-    <p class="loadout-rule"><span>${state.selected.size === RUNE_SLOTS ? 'Сними предмет, чтобы выбрать другой' : 'Можно взять до двух предметов'}</span><strong>Выбрано ${state.selected.size} / ${RUNE_SLOTS}</strong></p>
+    <p class="loadout-rule"><span>${loadoutSlots(chosen) === RUNE_SLOTS ? 'Сними предмет, чтобы выбрать другой' : 'Предметы занимают боевые места по указанной стоимости'}</span><strong>Занято ${loadoutSlots(chosen)} / ${RUNE_SLOTS} мест</strong></p>
     <div class="rune-grid">${cards}</div>
     ${state.tutorialReturn ? '' : battleButton()}
   </section>`;
@@ -1068,11 +1151,11 @@ function recipeCards(gear, { interactive = false } = {}) {
   const items = allOwnedRunes(gear);
   const equipped = new Set(gear.runes.filter(Boolean).map(item => item.id));
   const available = new Set(items.map(item => item.id));
-  const visible = interactive ? recipes.filter(recipe => recipeAvailable(recipe, items)) : recipes;
+  const visible = interactive ? recipes.filter(recipe => recipeAvailable(recipe, items, recipeSector())) : recipes;
   return visible.map(recipe => {
     const rune = recipe.rune;
     const crafted = available.has(rune.id);
-    const ready = recipeAvailable(recipe, items) && !gear.forged && (gear !== state.camp || items.length > MAX_RUNES);
+    const ready = recipeAvailable(recipe, items, recipeSector()) && !gear.forged && (gear !== state.camp || items.length > gear.runes.length);
     const parts = recipe.parts.map(id => ({
       id, name: runeNames.get(id), status: equipped.has(id) ? 'equipped' : available.has(id) ? 'backpack' : 'missing',
     }));
@@ -1107,7 +1190,7 @@ function inventoryTile(rune, { action, value, active, disabled, label, slot, zon
 function inventoryPanel(gear, { editable = false } = {}) {
   const source = state.campSelection;
   const chosen = editable && campRuneAt(gear, source);
-  const slots = Array.from({ length: MAX_RUNES }, (_, index) => {
+  const slots = Array.from({ length: gear.runes.length }, (_, index) => {
     const rune = gear.runes[index];
     const active = editable && sameLocation(source, { zone: 'slot', index });
     const slot = index + 1;
@@ -1128,7 +1211,7 @@ function inventoryPanel(gear, { editable = false } = {}) {
     ${editable ? `<div class="inventory-toolbar"><p class="muted inventory-note" aria-live="polite">${note}</p>
       ${chosen && source.zone === 'slot' ? '<button class="button subtle" data-action="camp-stow">Убрать в рюкзак</button>' : ''}</div>` : ''}
     <div class="inventory-equipped">
-      <h3 class="stat-label">${recipeLocationIcon('equipped')}Боевые слоты <small>${equippedCount(gear)} / ${MAX_RUNES}</small></h3>
+      <h3 class="stat-label">${recipeLocationIcon('equipped')}Боевые слоты <small>${equippedCount(gear)} / ${gear.runes.length}</small></h3>
       <div class="inventory-grid inventory-slots">${slots}</div>
     </div>
     <h3 class="stat-label">${recipeLocationIcon('backpack')}Рюкзак <small>${gear.backpack.length}</small></h3>
@@ -1142,10 +1225,10 @@ function campPanel() {
   const gear = state.camp;
   const incoming = state.offers.find(rune => rune.id === state.runePick);
   const available = allOwnedRunes(gear);
-  const readyRecipes = gear.forged || available.length <= MAX_RUNES ? 0 : recipes.filter(recipe => recipeAvailable(recipe, available)).length;
+  const readyRecipes = gear.forged || available.length <= gear.runes.length ? 0 : recipes.filter(recipe => recipeAvailable(recipe, available, recipeSector())).length;
   const crafted = recipes.find(recipe => recipe.rune.id === gear.forged);
   const forging = state.campMode === 'forge';
-  const filled = equippedCount(gear) === MAX_RUNES;
+  const filled = equippedCount(gear) === gear.runes.length;
   return `${incoming ? `<div class="reward-incoming">${sprite(incoming.id)}<span><small>Награда получена</small><strong>${incoming.name}</strong></span></div>` : ''}
     <div class="reward-modes" role="tablist" aria-label="Управление снаряжением">
       <button class="button outline" id="camp-equipment-tab" role="tab" data-action="camp-mode" data-value="equipment" aria-controls="camp-equipment-panel" aria-selected="${!forging}" tabindex="${forging ? -1 : 0}">Снаряжение</button>
@@ -1153,7 +1236,7 @@ function campPanel() {
     </div>
     <div role="tabpanel" id="camp-equipment-panel" aria-labelledby="camp-equipment-tab" ${forging ? 'hidden' : ''}>${forging ? '' : inventoryPanel(gear, { editable: true })}</div>
     <div role="tabpanel" id="camp-forge-panel" aria-labelledby="camp-forge-tab" ${forging ? '' : 'hidden'}>${forging ? (readyRecipes ? `${recipesLegend()}<p class="muted forge-note">Кузница соберёт один предмет за секцию. Оба компонента будут потрачены.</p><div class="recipe-grid">${recipeCards(gear, { interactive: true })}</div>`
-      : `<p class="muted inventory-note">${crafted ? `За эту секцию собран «${crafted.rune.name}».` : available.length <= MAX_RUNES ? 'Для сборки нужен запасной предмет, чтобы после неё заполнить все шесть слотов.' : 'Для сборки нужны оба компонента. Загляни в «Рецепты», чтобы увидеть, чего не хватает.'}</p>`) : ''}</div>
+      : `<p class="muted inventory-note">${crafted ? `За эту секцию собран «${crafted.rune.name}».` : available.length <= gear.runes.length ? `Для сборки нужен запасной предмет, чтобы заполнить все ${gear.runes.length} слотов.` : 'Для сборки нужны оба компонента. Загляни в «Рецепты», чтобы увидеть, чего не хватает.'}</p>`) : ''}</div>
     <div class="camp-finish">
       ${filled ? '' : '<p class="muted">Заполни свободные боевые слоты из рюкзака.</p>'}
       <button class="button primary" data-action="next-sector" ${filled && (!state.tutorialReturn || currentTutorialStep().id === 'descend') ? '' : 'disabled'}>${state.tutorialReturn && currentTutorialStep().id === 'descend' ? 'Завершить обучение' : 'Спуститься глубже'}</button>
@@ -1234,7 +1317,7 @@ function practiceItem(id) {
     return;
   }
   const used = lesson.assignments.flat();
-  if (!item || used.includes(item) || group.length >= RUNE_SLOTS || loadoutCost(used) + item.cost > lesson.energy) return;
+  if (!item || used.includes(item) || loadoutSlots(group) + loadoutSlots([item]) > RUNE_SLOTS || loadoutCost(used) + item.cost > lesson.energy) return;
   group.push(item);
 }
 
@@ -1503,7 +1586,7 @@ function practicePanel(lesson) {
         const active = group.includes(item);
         const reserved = lesson.assignments.findIndex(items => items.includes(item));
         return runeCard(item, { active, action: 'practice-item', assigned: !active && reserved >= 0 ? reserved + 1 : 0,
-          disabled: !active && (reserved >= 0 || group.length >= RUNE_SLOTS || item.cost > remaining) });
+          disabled: !active && (reserved >= 0 || loadoutSlots(group) + loadoutSlots([item]) > RUNE_SLOTS || item.cost > remaining) });
       }).join('')}</div>
       <div class="lesson-footer"><p>Без предметов герой атакует сам. После начала боя изменить план нельзя.</p>
         <button class="button primary" data-action="practice-play">Зафиксировать план и начать бой</button></div>
@@ -1666,9 +1749,10 @@ function advance() {
   state.campSelection = null;
   const owned = allOwnedRunes(state);
   const learned = new Set(owned.map(rune => rune.id));
-  const candidates = shuffled(runePool.filter(rune => !learned.has(rune.id) && !state.seenDrops.has(rune.id)), state.seed ^ state.sector);
+  const next = state.tutorialReturn ? 99 : state.sector + 1;
+  const candidates = shuffled(runePool.filter(rune => itemUnlockSector(rune) <= next && !learned.has(rune.id) && !state.seenDrops.has(rune.id)), state.seed ^ state.sector);
   const component = candidates.find(rune => recipes.some(recipe =>
-    recipe.parts.includes(rune.id) && recipeAvailable(recipe, [...owned, rune])));
+    recipe.parts.includes(rune.id) && recipeAvailable(recipe, [...owned, rune], next)));
   const prioritized = component ? [component, ...candidates.filter(rune => rune !== component)] : candidates;
   const physical = prioritized.find(rune => rune.type === 'physical');
   const magic = prioritized.find(rune => rune.type === 'magic');
@@ -1678,7 +1762,7 @@ function advance() {
 }
 
 function nextSector() {
-  if (state.screen !== 'reward' || !state.statPick || !state.camp || equippedCount(state.camp) !== MAX_RUNES) return;
+  if (state.screen !== 'reward' || !state.statPick || !state.camp || equippedCount(state.camp) !== state.camp.runes.length) return;
   if (state.tutorialReturn) {
     if (currentTutorialStep().id === 'descend') leaveTutorial();
     return;
@@ -1817,7 +1901,7 @@ const actions = {
   rune(id) {
     if (state.selected.delete(id)) return;
     const rune = state.runes.find(item => item.id === id);
-    if (state.spent.has(id) || state.selected.size >= RUNE_SLOTS) return;
+    if (state.spent.has(id) || loadoutSlots(selection()) + loadoutSlots([rune]) > RUNE_SLOTS) return;
     if (loadoutCost(selection()) + rune.cost <= state.energy) state.selected.add(id);
   },
   tab(value) {
@@ -1856,7 +1940,7 @@ const actions = {
     state.statPick = id;
     if (state.offers.length) state.rewardStep = 2;
     else {
-      state.camp ??= prepareCamp(state);
+      state.camp ??= prepareCamp(state, undefined, slotCapacity(state.sector + 1));
       state.rewardStep = 3;
     }
     if (state.tutorialReturn) setTutorialStep('item-reward');
@@ -1864,7 +1948,7 @@ const actions = {
   'reward-pick'(id) {
     const rune = state.offers.find(offer => offer.id === id);
     if (!rune) return;
-    if (state.runePick !== id || !state.camp) state.camp = prepareCamp(state, rune);
+    if (state.runePick !== id || !state.camp) state.camp = prepareCamp(state, rune, slotCapacity(state.sector + 1));
     state.runePick = id;
     state.campMode = 'equipment';
     state.campSelection = null;
@@ -1899,7 +1983,7 @@ const actions = {
     const recipe = recipes.find(entry => entry.rune.id === id);
     state.camp = forgeInCamp(state.camp, recipe);
     state.campSelection = null;
-    if (equippedCount(state.camp) < MAX_RUNES) {
+    if (equippedCount(state.camp) < state.camp.runes.length) {
       state.campMode = 'equipment';
       if (state.tutorialReturn) setTutorialStep('descend');
     }

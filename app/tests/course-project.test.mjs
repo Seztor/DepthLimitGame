@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessonFixture } from './balance-helpers.mjs';
-import { findLoadout, planRoute, previewFight, solveOptimization } from '../src/optimization.mjs';
+import { findLoadout, loadoutSlots, planRoute, previewFight, solveOptimization } from '../src/optimization.mjs';
 import { buildLessonReport, compareOutcome, evaluateAssignments, verifyPracticeReport } from '../src/lesson-report.mjs';
 
 const example = lessonFixture();
@@ -50,7 +50,7 @@ test('Перебор проверяет локальный набор и мак�
     const groups = [[], [], [], []];
     runes.forEach((item, i) => groups[Math.floor(code / 4 ** i) % 4].push(item));
     const fights = groups.slice(1);
-    if (fights.some(items => items.length > 2) ||
+    if (fights.some(items => loadoutSlots(items) > 2) ||
         fights.flat().reduce((sum, item) => sum + item.cost, 0) > energy) continue;
     legal++;
     const score = evaluateAssignments(example, fights.map(items => items.map(item => item.id)));
@@ -67,7 +67,7 @@ test('Отчёт практики пересчитывается, повтор, 
   const assignments = [['spark'], ['arc'], ['heavy', 'rift']];
   const report = buildLessonReport(scenario, assignments);
   assert.deepEqual(verifyPracticeReport(scenario, report), report.actual);
-  assert.deepEqual([report.actual.wins, report.actual.hp, report.actual.energy], [3, 16, 0]);
+  assert.deepEqual([report.actual.wins, report.actual.hp, report.actual.energy], [3, 7, 0]);
   assert.throws(() => verifyPracticeReport(scenario, { ...report, actual: { ...report.actual, hp: 99 } }), /расходится/);
   assert.throws(() => verifyPracticeReport(scenario, { ...report, seed: 1 }), /сценария/);
   assert.throws(() => verifyPracticeReport(lessonFixture('practice', { health: 17, energy: 8 }), report), /сценария/);
