@@ -145,12 +145,6 @@ function recipeSector() {
   return state.tutorialReturn ? 99 : state.sector + 1;
 }
 
-const customRuneMarks = new Map([
-  ['quickdraw', '↗'], ['ember-charm', '♨'], ['vanguard', '⚔'], ['rime', '❄'],
-  ['wardstone', '◈'], ['stormglass', 'ϟ'], ['dragonlance', '➶'], ['starfall', '✦'],
-  ['last-stand', '⬟'], ['dawnsteel', '☼'], ['cinderstorm', '⟴'], ['glacier-aegis', '❖'], ['starfire', '✹'],
-]);
-
 function itemUnlockSector(item) {
   return item.unlockSector ?? recipes.find(recipe => recipe.rune.id === item.id)?.unlockSector ?? 1;
 }
@@ -316,11 +310,20 @@ const spriteSheets = {
     'guard', 'shield', 'armor', 'magic-resistance', 'armor-penetration', 'magic-penetration', 'opening', 'counter',
   ],
   statuses: ['alternate-counter', 'first-counter', 'barrier', 'block'],
+  'new-items': [
+    'quickdraw', 'ember-charm', 'vanguard', 'rime', 'wardstone', 'stormglass', 'dragonlance',
+    'starfall', 'last-stand', 'dawnsteel', 'cinderstorm', 'glacier-aegis', 'starfire',
+  ],
+  initiative: ['initiative'],
 };
 const sprites = new Map(Object.entries(spriteSheets).flatMap(([sheet, ids]) => {
-  const columns = sheet === 'statuses' ? 2 : 4;
-  const step = 100 / (columns - 1);
-  return ids.map((id, index) => [id, { sheet, x: (index % columns) * step, y: Math.floor(index / columns) * step }]);
+  const columns = sheet === 'statuses' ? 2 : sheet === 'initiative' ? 1 : 4;
+  const step = columns === 1 ? 0 : 100 / (columns - 1);
+  return ids.map((id, index) => [id, {
+    sheet,
+    x: columns === 1 ? 0 : (index % columns) * step,
+    y: columns === 1 ? 0 : Math.floor(index / columns) * step,
+  }]);
 }));
 const effectNames = {
   strike: 'Удар героя', counter: 'Контратака', opening: 'Первый удар',
@@ -341,7 +344,6 @@ let suppressCampClick = false;
 let glossarySection = 'items';
 
 function sprite(id, size = '') {
-  if (customRuneMarks.has(id)) return `<span class="sprite sprite-custom sprite-custom-${id} ${size}" aria-hidden="true">${customRuneMarks.get(id)}</span>`;
   const image = sprites.get(id);
   return `<span class="sprite sprite-${image.sheet} ${size}" aria-hidden="true" style="--sprite-x:${image.x}%;--sprite-y:${image.y}%"></span>`;
 }
@@ -625,7 +627,7 @@ function heroPanel() {
         ${[
           ['physical-damage', 'Физический урон', physical], ['magic-damage', 'Магический урон', magic],
           ['healing', 'Лечение в лагере', recovery + ' HP'], ['guard', 'Снижение урона', guard + ' HP', 'За каждую полученную контратаку'],
-          ['agility', 'Инициатива героя', initiative, 'Ловкость повышает инициативу. Стальной наруч также даёт инициативу в выбранном бою.'],
+          ['initiative', 'Инициатива героя', initiative, 'Ловкость повышает инициативу. Стальной наруч также даёт инициативу в выбранном бою.'],
           ['armor-penetration', 'Пробитие брони', pierce + '%', 'Сочетается с пробитием предметов с убывающей отдачей'],
           ['magic-penetration', 'Магическое пробитие', magicPierce + '%', 'Сочетается с пробитием предметов с убывающей отдачей'],
         ].map(([icon, label, value, hint = label]) => `<div title="${hint}"><dt>${sprite(icon)}${label}</dt><dd>${value}</dd></div>`).join('')}
@@ -673,7 +675,7 @@ function enemyAbilities(enemy) {
   if (enemy.barrier) rules.push(['barrier', `Барьер ${enemy.barrier}`, `Барьер поглощает суммарно до ${enemy.barrier} HP урона`]);
   if (enemy.renewal) rules.push(['renewal', `Регенерация +${enemy.renewal}`, `После первого пережитого удара восстанавливает до ${enemy.renewal} HP`]);
   if (enemy.ambush) rules.push(['first-counter', `Первая контратака +${enemy.ambush}`, `Первая контратака наносит ещё ${enemy.ambush} HP урона`]);
-  if (enemy.initiative) rules.push(['agility', 'Атакует первой', `Инициатива врага ${enemy.initiative}. Ловкость героя и «Стальной наруч» повышают инициативу героя`]);
+  if (enemy.initiative) rules.push(['initiative', 'Атакует первой', `Инициатива врага ${enemy.initiative}. Ловкость героя и «Стальной наруч» повышают инициативу героя`]);
   if (enemy.ramp) rules.push(['rage', `Ярость +${enemy.ramp}`, `Каждая контратака сильнее предыдущей на ${enemy.ramp} HP`]);
   if (enemy.counterInterval === 2) rules.push(['counter', 'Контратака через удар', 'Монстр контратакует после каждого второго удара героя']);
   return rules;
@@ -721,7 +723,7 @@ function runeTraitDetails(rune, enemy, sharedPiercing) {
   if (rune.stun) traits.push(['stun', 'Оглушение', 'Отменяет первую контратаку']);
   if (rune.shield) traits.push(['shield', `Щит ${rune.shield}`, `Щит до ${rune.shield} HP от первой полученной контратаки`]);
   if (rune.guard) traits.push(['guard', `Снижение урона ${rune.guard}`, `Снижает урон каждой контратаки на ${rune.guard} HP`]);
-  if (rune.initiative) traits.push(['agility', `Инициатива +${rune.initiative}`, 'Повышает инициативу героя и может позволить ударить раньше быстрой гончей']);
+  if (rune.initiative) traits.push(['initiative', `Инициатива +${rune.initiative}`, 'Повышает инициативу героя и может позволить ударить раньше быстрой гончей']);
   if (rune.slotCost > 1) traits.push(['slot-cost', `Занимает ${rune.slotCost} боевых места`, 'Кузнечный молот занимает весь слот боя, поэтому его нельзя сочетать со вторым предметом']);
   return traits;
 }
