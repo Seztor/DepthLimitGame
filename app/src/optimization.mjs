@@ -1,4 +1,4 @@
-import { RUNE_SLOTS, noEffects, runeEffects, addEffects, combinedPiercing, combatImpact, loadoutEffects, previewFight } from './model.mjs';
+import { RUNE_SLOTS, loadoutSlots, noEffects, runeEffects, addEffects, combinedPiercing, combatImpact, loadoutEffects, previewFight } from './model.mjs';
 export * from './model.mjs';
 
 // Единая точка вызова методов для игры и отчётов.
@@ -32,7 +32,7 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
   const trace = [];
 
   function bestPossiblePiercing(type, basePierce, chosen, index) {
-    const remainingSlots = RUNE_SLOTS - chosen.length;
+    const remainingSlots = RUNE_SLOTS - loadoutSlots(chosen);
     const strongest = items.slice(index)
       .map(item => item.rune)
       .filter(rune => rune.type === type)
@@ -61,7 +61,7 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
       if (record) trace.push({ move, cost, chosen, best, note: 'Лимит превышен, ветка отсечена' });
       return;
     }
-    const finished = index === items.length || remaining === 0 || chosen.length === RUNE_SLOTS;
+    const finished = index === items.length || remaining === 0 || loadoutSlots(chosen) === RUNE_SLOTS;
     const candidatePhysicalPierce = combinedPiercing(hero.pierce, chosen, 'physical');
     const candidateMagicPierce = combinedPiercing(hero.magicPierce, chosen, 'magic');
     const candidate = {
@@ -76,6 +76,7 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
       opening: upperBound(index, remaining, 'opening'),
       shield: upperBound(index, remaining, 'shield'),
       guard: upperBound(index, remaining, 'guard'),
+      initiative: upperBound(index, remaining, 'initiative'),
       stun: upperBound(index, remaining, 'stun'),
     });
     const bound = {
@@ -101,7 +102,9 @@ export function findLoadout(runes, hero, enemy, limit, exact = false, record = f
     if (finished) return;
 
     const item = items[index];
-    search(index + 1, cost + item.rune.cost, addEffects(optimisticChosen, item.effects), [...chosen, item.rune], `Взять «${item.rune.name}»`);
+    if (loadoutSlots(chosen) + (item.rune.slotCost ?? 1) <= RUNE_SLOTS) {
+      search(index + 1, cost + item.rune.cost, addEffects(optimisticChosen, item.effects), [...chosen, item.rune], `Взять «${item.rune.name}»`);
+    }
     search(index + 1, cost, optimisticChosen, chosen, `Пропустить «${item.rune.name}»`);
   }
 
@@ -120,7 +123,7 @@ export function planRoute({ hero, enemies, runes, health, energy, countRoutes = 
   const bundles = [{ mask: 0, runes: [] }];
   for (const [index, rune] of runes.entries()) {
     for (const bundle of bundles.slice()) {
-      if (bundle.runes.length < RUNE_SLOTS) {
+      if (loadoutSlots(bundle.runes) + (rune.slotCost ?? 1) <= RUNE_SLOTS) {
         bundles.push({ mask: bundle.mask | (1 << index), runes: [...bundle.runes, rune] });
       }
     }

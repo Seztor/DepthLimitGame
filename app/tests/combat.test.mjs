@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { combinedPiercing, effectiveResistance, findLoadout, planRoute, previewFight, runeDamage, sharedArmorPiercing, traceFight } from '../src/optimization.mjs';
-import { verifyBastionProgression, verifyCampInventory, verifyDefeatReview, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyHintsOnlyDuringTutorial, verifyIconsAndHelp, verifyItemBalance, verifyTrainingScenarios, verifyTutorial } from './balance-helpers.mjs';
+import { combinedPiercing, effectiveResistance, findLoadout, loadoutSlots, planRoute, previewFight, runeDamage, RUNE_SLOTS, sharedArmorPiercing, traceFight } from '../src/optimization.mjs';
+import { auditItemMatchups, verifyBastionProgression, verifyBossProgression, verifyCampInventory, verifyDefeatReview, verifyDraftAndDrops, verifyEncounterGeneration, verifyGlossary, verifyHintsOnlyDuringTutorial, verifyIconsAndHelp, verifyItemBalance, verifyProgressiveSlots, verifyStarterItemsNeverDropAgain, verifyTrainingScenarios, verifyTutorial } from './balance-helpers.mjs';
 
 const hero = { physical: 8, magic: 4, guard: 1, pierce: 3, magicPierce: 2 };
 const runes = [
@@ -147,11 +147,28 @@ test('the percentage counts whole legal rune allocations, including losing alloc
 });
 
 test('random sectors retain the configured win rate on varied and low-health builds', () => {
-  assert.equal(verifyEncounterGeneration(), 225);
+  assert.equal(verifyEncounterGeneration(), 405);
 });
 
 test('one-charge piercing does not outdamage the heavy strike or enable a golem one-shot', () => {
   assert.ok(verifyItemBalance());
+});
+
+test('four bosses join the route at sections 3, 6, 9 and 12', () => {
+  assert.ok(verifyBossProgression());
+});
+
+test('all 50 items have a beneficial matchup and all 16 enemies have valid results across four hero profiles', () => {
+  const audit = auditItemMatchups();
+  assert.deepEqual([audit.items, audit.enemies, audit.profiles], [50, 16, 4]);
+  assert.equal(audit.matchups.length, 64);
+  assert.ok(Object.values(audit.singleImprovement).every(count => count > 0));
+  for (const matchup of audit.matchups) {
+    assert.ok(Number.isFinite(matchup.damage) && matchup.damage > 0);
+    assert.ok(Number.isFinite(matchup.loss) && matchup.loss >= 0);
+    assert.ok(matchup.rounds >= 1);
+    assert.ok(matchup.cost <= 12);
+  }
 });
 
 test('piercing below zero increases only its own damage source', () => {
@@ -195,12 +212,53 @@ test('base and item piercing stack diminishingly for physical and magical damage
   assert.equal(previewFight({ physical: 0, magic: 10, magicPierce: 15 }, enemy, magicItems).damage, 31);
 });
 
+test('initiative adds an opening enemy strike that agility and the Steel Bracer can prevent', () => {
+  const slowHero = { physical: 0, magic: 0, guard: 0, initiative: 0 };
+  const fastEnemy = { hp: 20, armor: 0, ward: 0, attack: 8, initiative: 1 };
+  const exposed = previewFight(slowHero, fastEnemy, []);
+  assert.equal(exposed.loss, 160);
+  assert.equal(traceFight(slowHero, fastEnemy, [], 200).frames[0].kind, 'counter');
+  assert.equal(traceFight(slowHero, fastEnemy, [], 200).frames[0].turn, 0);
+  const stun = { type: 'magic', cost: 0, power: 0, stun: true };
+  assert.equal(previewFight(slowHero, fastEnemy, [stun]).loss, 152);
+  const oneShotEnemy = { ...fastEnemy, hp: 1, attack: 10 };
+  assert.equal(previewFight({ ...slowHero, physical: 1 }, oneShotEnemy, [stun]).loss, 10);
+  const stunnedReplay = traceFight(slowHero, fastEnemy, [stun], 200).frames;
+  assert.equal(stunnedReplay[0].kind, 'counter');
+  assert.equal(stunnedReplay.find(frame => frame.kind === 'stun').turn, 1);
+  const bracer = { type: 'guard', cost: 2, power: 2, initiative: 1 };
+  assert.equal(previewFight(slowHero, fastEnemy, [bracer]).loss, 114);
+  assert.equal(previewFight({ ...slowHero, initiative: 1 }, fastEnemy, []).loss, 152);
+});
+
+test('the Forge Hammer occupies both combat slots and cannot be paired with another item', () => {
+  const hammer = { id: 'forge', type: 'physical', cost: 5, power: 52, slotCost: 2 };
+  const companion = { id: 'spark', type: 'magic', cost: 1, power: 18 };
+  assert.equal(loadoutSlots([hammer]), RUNE_SLOTS);
+  assert.equal(loadoutSlots([companion]), 1);
+  assert.equal(loadoutSlots([hammer, companion]), 3);
+  const result = findLoadout([hammer, companion], hero, enemies[0], 12).best;
+  assert.ok(result.runes.length <= 1);
+  assert.ok(!result.runes.includes(hammer) || !result.runes.includes(companion));
+  const route = planRoute({ hero, enemies: enemies.slice(0, 2), runes: [hammer, companion, runes[0]], health: 28, energy: 12 });
+  assert.ok(route.openings.every(opening => loadoutSlots(opening.runes) <= RUNE_SLOTS));
+  assert.ok(route.openings.every(opening => !opening.runes.includes(hammer) || opening.runes.length === 1));
+});
+
 test('the draft is random and rewards exhaust without repeating, including unclaimed offers', () => {
   assert.ok(verifyDraftAndDrops() >= 15);
 });
 
+test('starter items never reappear after forging consumes them', () => {
+  assert.ok(verifyStarterItemsNeverDropAgain());
+});
+
 test('camp keeps swapped and unclaimed equipment separate from the six active slots', () => {
   assert.ok(verifyCampInventory());
+});
+
+test('active equipment grows to seven slots before the fourth section', () => {
+  assert.ok(verifyProgressiveSlots());
 });
 
 test('the trial uses real combat and preserves an in-progress draft after skip, loss and victory', () => {

@@ -1,4 +1,4 @@
-import { solveOptimization, previewFight, RUNE_SLOTS } from './optimization.mjs';
+import { solveOptimization, previewFight, loadoutSlots, RUNE_SLOTS } from './optimization.mjs';
 
 export const SCENARIO_VERSION = 2;
 
@@ -25,7 +25,7 @@ export function evaluateAssignments(scenario, assignments) {
   const { runes, enemies, hero } = scenario;
   if (!Array.isArray(assignments) || assignments.length !== enemies.length ||
       assignments.some(ids => !Array.isArray(ids) || ids.length > RUNE_SLOTS)) {
-    throw new Error('Для каждого боя укажите от нуля до двух предметов.');
+    throw new Error('Для каждого боя укажите предметы в пределах двух боевых мест.');
   }
 
   const available = new Map(runes.map(item => [item.id, item]));
@@ -37,6 +37,9 @@ export function evaluateAssignments(scenario, assignments) {
     reserved += item.cost;
     return item;
   }));
+  if (sets.some(items => loadoutSlots(items) > RUNE_SLOTS)) {
+    throw new Error('Набор превышает два боевых места.');
+  }
   if (reserved > scenario.energy) throw new Error('План превышает запас заряда.');
 
   let hp = scenario.health;

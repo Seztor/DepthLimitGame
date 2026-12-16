@@ -236,6 +236,14 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .creature-art.crypt-mage { --glow: #263d75; --position: 100% 0%; --atlas: url("./monsters-depth.png"); }
 .creature-art.bone-commander { --glow: #3a5663; --position: 0% 100%; --atlas: url("./monsters-depth.png"); }
 .creature-art.chimera { --glow: #3b522b; --position: 100% 100%; --atlas: url("./monsters-depth.png"); }
+.creature-art.rift-warden { --glow: #75502b; --position: 0% 0%; --atlas: url("./monsters-depth.png"); }
+.creature-art.ash-matriarch { --glow: #793b24; --position: 100% 0%; --atlas: url("./monsters-extra.png"); }
+.creature-art.pale-archivist { --glow: #4a4771; --position: 0% 100%; --atlas: url("./monsters-depth.png"); }
+.creature-art.rift-chimera { --glow: #683c65; --position: 100% 100%; --atlas: url("./monsters-depth.png"); }
+.creature-art.rift-warden .enemy-painting, .creature-art.rift-warden .glossary-portrait, .creature-art.rift-warden.route-icon { filter: saturate(.72) hue-rotate(15deg); }
+.creature-art.ash-matriarch .enemy-painting, .creature-art.ash-matriarch .glossary-portrait, .creature-art.ash-matriarch.route-icon { filter: saturate(1.2) hue-rotate(-12deg); }
+.creature-art.pale-archivist .enemy-painting, .creature-art.pale-archivist .glossary-portrait, .creature-art.pale-archivist.route-icon { filter: saturate(.7) hue-rotate(28deg); }
+.creature-art.rift-chimera .enemy-painting, .creature-art.rift-chimera .glossary-portrait, .creature-art.rift-chimera.route-icon { filter: saturate(1.15) hue-rotate(35deg); }
 .enemy-painting { position: absolute; z-index: -2; top: 50%; right: 0; width: min(78%, 330px); aspect-ratio: 1; transform: translateY(-43%); background-image: var(--atlas, url("./monsters.png")); background-size: 200% 200%; background-position: var(--position); mask-image: linear-gradient(90deg, transparent, black 27%); }
 .enemy-visual::after { position: absolute; z-index: -1; content: ""; inset: 0; background: linear-gradient(90deg, #151517 3%, #151517eb 24%, #15151745 58%, transparent), linear-gradient(0deg, #141416c7, transparent 46%); }
 .enemy-title { padding: 20px; }
@@ -262,6 +270,13 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .sprite-relics { background-image: url("./items-relics.png"); }
 .sprite-stats { background-image: url("./stats.png"); }
 .sprite-statuses { background-image: url("./statuses.png"); background-size: 200% 200%; }
+.sprite-custom { display: inline-grid; place-items: center; color: #f0bf79; background: linear-gradient(145deg, #42352b, #171518 72%); border: 1px solid #735b41; border-radius: 5px; font-size: calc(var(--sprite-size, 30px) * .68); line-height: 1; font-weight: 750; text-shadow: 0 1px 5px #000; }
+.sprite-custom-quickdraw { color: #e8dfd3; }
+.sprite-custom-ember-charm, .sprite-custom-stormglass, .sprite-custom-cinderstorm { color: #ffc078; }
+.sprite-custom-rime, .sprite-custom-glacier-aegis { color: #8ed8eb; }
+.sprite-custom-wardstone, .sprite-custom-last-stand { color: #8ecdb8; }
+.sprite-custom-dragonlance, .sprite-custom-dawnsteel { color: #ffd06f; }
+.sprite-custom-starfall, .sprite-custom-starfire { color: #e5c4ff; }
 .charge-value { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; white-space: nowrap; }
 .charge-value .sprite { --sprite-size: 15px; border-radius: 3px; }
 .effect-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
@@ -307,8 +322,12 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .rune-symbol { display: inline-grid; place-items: center; width: 23px; height: 23px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-radius: 5px; font-weight: 690; }
 .rune-cost { padding: 2px 5px; border-radius: 5px; background: #1111148c; font-size: .82rem; white-space: nowrap; font-weight: 680; color: var(--amber); }
 .rune-combo { color: var(--accent); font-size: .72rem; }
+.rune-tier { display: inline-grid; place-items: center; min-width: 20px; height: 19px; padding: 0 4px; border: 1px solid #615849; border-radius: 5px; color: #c3b9ab; background: #171619; font-size: .68rem; line-height: 1; font-weight: 750; }
+.rune-tier-mid { border-color: #9c7951; color: #efbd78; }
+.rune-tier-late { border-color: #9272a9; color: #d3b3ed; }
 .rune strong { font-size: .92rem; line-height: 1.18; }
 .rune small { font-size: .77rem; color: var(--muted); line-height: 1.25; }
+.rune-slot-cost, .slot-cost-chip { color: var(--amber) !important; border-color: color-mix(in srgb, var(--amber) 38%, transparent) !important; }
 .rune-effects .effect-chip:first-child { color: var(--accent); }
 
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
