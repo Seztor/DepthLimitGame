@@ -593,8 +593,9 @@ export function verifyTutorial() {
 export function verifyIconsAndHelp() {
   return runGame(String.raw`
     const itemIds = [...runePool.map(item => item.id), ...recipes.map(recipe => recipe.rune.id)];
-    const iconIds = [...itemIds, ...spriteSheets.stats, ...spriteSheets.statuses, 'plating', 'renewal', 'stun', 'rage', 'strike'];
+    const iconIds = [...itemIds, ...spriteSheets.stats, ...spriteSheets.statuses, ...spriteSheets.initiative, 'plating', 'renewal', 'stun', 'rage', 'strike'];
     assert.equal(new Set(iconIds.map(id => sprite(id))).size, iconIds.length);
+    assert.notEqual(sprite('initiative'), sprite('agility'));
     for (const effect of Object.keys(effectNames)) assert.ok(sprites.has(effect));
     const gear = { runes: [initialRunes[0]], backpack: [rewards.find(item => item.id === 'rift')] };
     const recipeMarkup = recipeCards(gear);

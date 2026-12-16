@@ -17,6 +17,8 @@ const files = new Map([
   ['/monsters-extra.png', ['monsters-extra.png', 'image/png']],
   ['/monsters-depth.png', ['monsters-depth.png', 'image/png']],
   ['/items-relics.png', ['items-relics.png', 'image/png']],
+  ['/items-new.png', ['items-new.png', 'image/png']],
+  ['/initiative-icon.png', ['initiative-icon.png', 'image/png']],
   ['/stats.png', ['stats.png', 'image/png']],
   ['/statuses.png', ['statuses.png', 'image/png']],
   ['/runes-strike.png', ['runes-strike.png', 'image/png']],

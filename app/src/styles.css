@@ -268,15 +268,10 @@ main.shell { padding-top: 32px; padding-bottom: 44px; }
 .sprite-strike { background-image: url("./runes-strike.png"); }
 .sprite-ward { background-image: url("./runes-ward.png"); }
 .sprite-relics { background-image: url("./items-relics.png"); }
+.sprite-new-items { background-image: url("./items-new.png"); }
+.sprite-initiative { background-image: url("./initiative-icon.png"); background-size: 100% 100%; }
 .sprite-stats { background-image: url("./stats.png"); }
 .sprite-statuses { background-image: url("./statuses.png"); background-size: 200% 200%; }
-.sprite-custom { display: inline-grid; place-items: center; color: #f0bf79; background: linear-gradient(145deg, #42352b, #171518 72%); border: 1px solid #735b41; border-radius: 5px; font-size: calc(var(--sprite-size, 30px) * .68); line-height: 1; font-weight: 750; text-shadow: 0 1px 5px #000; }
-.sprite-custom-quickdraw { color: #e8dfd3; }
-.sprite-custom-ember-charm, .sprite-custom-stormglass, .sprite-custom-cinderstorm { color: #ffc078; }
-.sprite-custom-rime, .sprite-custom-glacier-aegis { color: #8ed8eb; }
-.sprite-custom-wardstone, .sprite-custom-last-stand { color: #8ecdb8; }
-.sprite-custom-dragonlance, .sprite-custom-dawnsteel { color: #ffd06f; }
-.sprite-custom-starfall, .sprite-custom-starfire { color: #e5c4ff; }
 .charge-value { display: inline-flex; align-items: center; gap: 3px; vertical-align: middle; white-space: nowrap; }
 .charge-value .sprite { --sprite-size: 15px; border-radius: 3px; }
 .effect-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
